@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRAZIE — Ordine ricevuto | Il Mondo della Pelle</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;display:flex;justify-content:center;min-height:100vh;padding:20px}
+  .box{width:100%;max-width:520px;background:#111;border:1px solid #22c55e;border-radius:16px;padding:28px 22px;text-align:center;margin:auto}
+  .ok{font-size:44px;line-height:1} h1{font-size:26px;letter-spacing:.5px;margin:14px 0 8px}
+  .sub{color:#bbb;font-size:14px;line-height:1.6;margin:0 auto 18px;max-width:420px}
+  .card{background:#000;border:1px solid #333;border-radius:12px;padding:16px;text-align:left;font-size:14px;line-height:2}
+  .card b{color:#fff} .row{display:flex;justify-content:space-between;gap:12px}
+  .tot{font-size:18px;font-weight:900}
+  button{width:100%;margin-top:20px;background:#c00;color:#fff;border:0;border-radius:10px;padding:16px;font-size:16px;font-weight:900;cursor:pointer}
+  button:active{transform:scale(.98)} .note{margin-top:14px;color:#888;font-size:12px;line-height:1.6}
+  a{color:#fff}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="ok">✅</div>
+  <h1>GRAZIE — ORDINE RICEVUTO</h1>
+  <p class="sub">Pagamento riuscito. Grazie per il tuo ordine.<br>Questa pagina resta qui finché non premi TORNA AL NEGOZIO.</p>
+  <div class="card">
+    <div class="row"><span>Ordine</span><b id="ord"># —</b></div>
+    <div class="row"><span>Totale</span><b class="tot" id="tot">€ —</b></div>
+    <div class="row"><span>Email</span><b id="email">—</b></div>
+    <div class="row"><span>Metodo</span><b id="metodo">Carta / Stripe</b></div>
+  </div>
+  <button id="torna">TORNA AL NEGOZIO</button>
+  <p class="note">Se hai pagato con PROVA, il totale è quello scontato che vedi su Stripe (es. 0,50 €).<br>Ti arriverà anche la ricevuta di Stripe via email.</p>
+</div>
+<script>
+(function(){
+  try{
+    var p = new URLSearchParams(window.location.search);
+    var order = p.get('order') || p.get('ordine') || p.get('id') || '';
+    var sid = p.get('session_id') || p.get('sessionId') || '';
+    var totParam = p.get('totale') || p.get('total') || '';
+    var emailParam = p.get('email') || '';
+    var metodoParam = p.get('metodo') || '';
+    if(order) document.getElementById('ord').textContent = 'Ordine #' + order;
+    if(emailParam) document.getElementById('email').textContent = emailParam;
+    if(metodoParam){
+      var m = String(metodoParam).toLowerCase();
+      var label = 'Carta / Stripe';
+      if(m.indexOf('google')!==-1) label = 'Google Pay';
+      else if(m.indexOf('apple')!==-1) label = 'Apple Pay';
+      else if(m.indexOf('klarna')!==-1) label = 'Klarna';
+      else if(m.indexOf('scalapay')!==-1) label = 'Scalapay';
+      else if(m.indexOf('link')!==-1) label = 'Link';
+      else if(m.indexOf('carta')!==-1 || m.indexOf('card')!==-1) label = 'Carta';
+      document.getElementById('metodo').textContent = label;
+    }
+    if(totParam){
+      try{ var v = Number(String(totParam).replace(',','.')); if(!isNaN(v)) document.getElementById('tot').textContent = '€ ' + v.toFixed(2).replace('.', ','); }catch(e){}
+    }
+    // Totale vero da Stripe dopo buono PROVA, se c'è session_id
+    if(sid && !totParam){
+      try{
+        fetch('/api/create-payment-intent', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action:'session_total', sessionId: sid})})
+        .then(function(r){ return r.json(); }).then(function(d){
+          try{
+            var t = null;
+            if(d && d.totale != null) t = Number(d.totale);
+            else if(d && d.total != null) t = Number(d.total);
+            else if(d && d.amount_total != null) t = Number(d.amount_total)/100;
+            if(t != null && !isNaN(t)) document.getElementById('tot').textContent = '€ ' + t.toFixed(2).replace('.', ',');
+            if(d && d.email) document.getElementById('email').textContent = d.email;
+            if(d && d.metodo){
+              var mm = String(d.metodo).toLowerCase();
+              if(mm.indexOf('google')!==-1) document.getElementById('metodo').textContent = 'Google Pay';
+              else if(mm.indexOf('apple')!==-1) document.getElementById('metodo').textContent = 'Apple Pay';
+              else if(mm.indexOf('klarna')!==-1) document.getElementById('metodo').textContent = 'Klarna';
+              else if(mm.indexOf('scalapay')!==-1) document.getElementById('metodo').textContent = 'Scalapay';
+            }
+          }catch(e){}
+        }).catch(function(){});
+      }catch(e){}
+    }
+    // Pulisci solo le chiavi di attesa, così tornando al negozio non torna Attendi / Bonifico
+    try{
+      localStorage.removeItem('ordine_in_attesa_86');
+      localStorage.removeItem('sessionIdStripe86');
+      localStorage.removeItem('pagamentoFatto86');
+      localStorage.removeItem('snapshot_ordine_86');
+      localStorage.removeItem('grazie_ordine_86');
+      localStorage.removeItem('grazie_deve_restare_86');
+      try{ window._pagamentoFatto86i = false; }catch(e){}
+    }catch(e){}
+  }catch(e){}
+  document.getElementById('torna').onclick = function(){
+    try{
+      localStorage.removeItem('ordine_in_attesa_86');
+      localStorage.removeItem('sessionIdStripe86');
+      localStorage.removeItem('pagamentoFatto86');
+      localStorage.removeItem('snapshot_ordine_86');
+      localStorage.removeItem('grazie_ordine_86');
+      localStorage.removeItem('grazie_deve_restare_86');
+    }catch(e){}
+    window.location.href = 'https://ilmondodellapelle.it/';
+  };
+})();
+</script>
+</body>
+</html>
