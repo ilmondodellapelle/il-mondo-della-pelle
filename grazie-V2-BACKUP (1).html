@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRAZIE — Ordine ricevuto | Il Mondo della Pelle</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;padding:20px}
+  .box{width:100%;max-width:560px;background:#111;border:1px solid #22c55e;border-radius:16px;padding:26px 20px;margin:0 auto}
+  .ok{font-size:42px;text-align:center} h1{font-size:24px;text-align:center;margin:12px 0 4px}
+  .okmsg{text-align:center;color:#22c55e;font-weight:900;font-size:16px;margin:0 0 18px}
+  .card{background:#000;border:1px solid #333;border-radius:12px;padding:16px;font-size:14px;line-height:1.7}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+  .row b{color:#fff;text-align:right}
+  .prod{border-top:1px dashed #333;padding:10px 0}
+  .prod b{font-size:14px} .prod span{color:#bbb;font-size:13px}
+  .tot{font-size:18px;font-weight:900} .sconto{color:#22c55e;font-weight:900}
+  .addr{margin-top:14px;background:#000;border:1px solid #333;border-radius:12px;padding:14px;font-size:14px;line-height:1.7}
+  .addr b{color:#fff}
+  button{width:100%;margin-top:20px;background:#c00;color:#fff;border:0;border-radius:10px;padding:16px;font-size:16px;font-weight:900;cursor:pointer}
+  .note{text-align:center;color:#bbb;font-size:13px;line-height:1.6;margin:16px 0 0}
+  .small{text-align:center;color:#888;font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="ok">✅</div>
+  <h1>PAGAMENTO RIUSCITO.</h1>
+  <p class="okmsg">Grazie per aver acquistato da "IL MONDO DELLA PELLE".</p>
+  <div class="card">
+    <div class="row"><span>Ordine numero</span><b id="ord"># —</b></div>
+    <div class="row"><span>Metodo</span><b id="metodo">Carta / Stripe</b></div>
+    <div class="row"><span>Email</span><b id="email">—</b></div>
+    <div id="prodotti"></div>
+    <div class="row" style="border-top:1px solid #333;margin-top:8px;padding-top:10px"><span>Totale prodotti</span><b id="totProdotti">€ —</b></div>
+    <div class="row" id="rigaCoupon" style="display:none"><span id="labelCoupon">Coupon</span><b class="sconto" id="sconto">—</b></div>
+    <div class="row"><span class="tot">Totale pagato</span><b class="tot" id="totPagato">€ —</b></div>
+  </div>
+  <div class="addr" id="addrBox">
+    <div id="addrTitolo"><b>Spedizione / Ritiro</b></div>
+    <div id="addrTesto" style="color:#bbb">—</div>
+  </div>
+  <p class="note">A breve riceverà una e-mail con la ricevuta per il suo ordine.</p>
+  <button id="torna">TORNA AL NEGOZIO</button>
+  <p class="small" id="statoSave">Salvataggio ordine in corso…</p>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  var FIREBASE_CONFIG = {apiKey:"AIzaSyBabZpRL9LApSZpP9CubWDc98a-JZIdlcA",authDomain:"il-mondo-della-pelle.firebaseapp.com",projectId:"il-mondo-della-pelle",storageBucket:"il-mondo-della-pelle.firebasestorage.app",messagingSenderId:"1080937087626",appId:"1:1080937087626:web:3f7c9e5e6a3b8d2c1e0f"};
+  function euro(v){ try{ return '€ ' + Number(v||0).toFixed(2).replace('.', ','); }catch(e){ return '€ —'; } }
+  function getParam(n){ try{ return new URLSearchParams(window.location.search).get(n) || ''; }catch(e){ return ''; } }
+  var orderId = getParam('order') || getParam('ordine') || getParam('id') || '';
+  var sessionId = getParam('session_id') || getParam('sessionId') || '';
+  var totaleParam = getParam('totale') || getParam('total') || '';
+  var snap = null;
+  try{ var raw = localStorage.getItem('snapshot_ordine_86'); if(raw) snap = JSON.parse(raw); if(!snap || !snap.items || snap.items.length===0){ var rawB = localStorage.getItem('snapshot_backup_86'); if(rawB) snap = JSON.parse(rawB); } }catch(e){}
+  if(!orderId && snap && snap.orderId) orderId = String(snap.orderId);
+  var cliente = (snap && snap.cliente) || {};
+  var itemsRaw = (snap && snap.items) || [];
+  var metodoSnap = (snap && snap.metodo) || getParam('metodo') || 'carta';
+  var tipoSped = (snap && (snap.tipoSpedizione || snap.tipoSped)) || '';
+  var dataRitiro = (snap && snap.dataRitiro) || '';
+  var fasciaRitiro = (snap && snap.fasciaRitiro) || '';
+  var totaleProdotti = 0;
+  var items = [];
+  try{
+    items = itemsRaw.map(function(it){
+      var p = it.product || it.prodotto || it || {};
+      var nome = p.nome || p.name || it.nome || 'Prodotto';
+      var prezzo = Number(p.prezzo || p.price || it.prezzo || 0);
+      var qty = Number(it.qty || it.quantita || it.quantity || 1);
+      var taglia = p.taglia || p.size || it.taglia || '';
+      var id = p.id || it.id || '';
+      totaleProdotti += prezzo * qty;
+      return { product: { id: String(id||''), nome: String(nome||''), prezzo: prezzo, sconto: 0, colore: String(p.colore||''), taglia: String(taglia||''), categoria: String(p.categoria||''), pezzoUnico: false, immagine: String(p.immagine||p.image||''), immagini: [], descrizione: '', condizioni: '', materiale: '', marca: '', genere: '', disponibilita: '' }, qty: qty };
+    });
+  }catch(e){}
+  var totaleProdSnap = Number((snap && snap.totale) || totaleProdotti || 0);
+  if(totaleProdotti === 0 && totaleProdSnap > 0) totaleProdotti = totaleProdSnap;
+  var totalePagato = totaleParam ? Number(String(totaleParam).replace(',','.')) : totaleProdotti;
+  function render(){
+    if(orderId) document.getElementById('ord').textContent = 'Ordine #' + orderId;
+    var email = cliente.email || getParam('email') || '';
+    if(email) document.getElementById('email').textContent = email;
+    var m = String(metodoSnap||'carta').toLowerCase();
+    var label = 'Carta / Stripe';
+    if(m.indexOf('google')!==-1) label = 'Google Pay';
+    else if(m.indexOf('apple')!==-1) label = 'Apple Pay';
+    else if(m.indexOf('klarna')!==-1) label = 'Klarna';
+    else if(m.indexOf('scalapay')!==-1) label = 'Scalapay';
+    else if(m.indexOf('link')!==-1) label = 'Link';
+    else if(m.indexOf('carta')!==-1 || m.indexOf('card')!==-1) label = 'Carta';
+    document.getElementById('metodo').textContent = label;
+    var html = '<div style="margin-top:10px;border-top:1px solid #333;padding-top:10px"><b>Prodotti acquistati</b></div>';
+    if(items.length === 0){
+      html += '<div class="prod"><span>Nessun dettaglio prodotto nello snapshot. Controlla in Admin, ID ordine uguale a Stripe.</span></div>';
+    } else {
+      items.forEach(function(it){
+        var p = it.product || {};
+        var riga = p.nome || 'Prodotto';
+        if(p.taglia) riga += ' - Taglia ' + p.taglia;
+        riga += ' x' + it.qty + ' - ' + euro(p.prezzo * it.qty);
+        html += '<div class="prod"><b>' + riga + '</b><br><span>' + (p.nome||'') + (p.taglia ? ' • Taglia ' + p.taglia : '') + ' • Quantità ' + it.qty + '</span></div>';
+      });
+    }
+    document.getElementById('prodotti').innerHTML = html;
+    document.getElementById('totProdotti').textContent = euro(totaleProdotti);
+    var sconto = totaleProdotti - totalePagato;
+    if(sconto > 0.009){
+      document.getElementById('rigaCoupon').style.display = 'flex';
+      document.getElementById('labelCoupon').textContent = 'Coupon / Sconto';
+      document.getElementById('sconto').textContent = '- ' + euro(sconto);
+    }
+    document.getElementById('totPagato').textContent = euro(totalePagato);
+    var nomeC = ((cliente.nome||'') + ' ' + (cliente.cognome||'')).trim() || (cliente.nome||'');
+    var addrTit = '', addrTxt = '';
+    if(String(tipoSped).toLowerCase().indexOf('sped')!==-1 || cliente.indirizzo){
+      addrTit = '<b>Spedizione a:</b>';
+      addrTxt = (nomeC ? nomeC + '<br>' : '') + (cliente.indirizzo ? cliente.indirizzo + '<br>' : '') + ((cliente.cap||'') + ' ' + (cliente.citta||'')).trim() + '<br>' + (cliente.telefono ? 'Telefono: ' + cliente.telefono : '');
+    } else {
+      addrTit = '<b>Ritiro in negozio:</b>';
+      addrTxt = (nomeC ? nomeC + '<br>' : '') + (dataRitiro ? 'Data: ' + dataRitiro + '<br>' : '') + (fasciaRitiro ? 'Fascia: ' + fasciaRitiro + '<br>' : '') + (cliente.telefono ? 'Telefono: ' + cliente.telefono : '');
+    }
+    document.getElementById('addrTitolo').innerHTML = addrTit;
+    document.getElementById('addrTesto').innerHTML = addrTxt || '—';
+  }
+  function fetchTotaleVero(){
+    if(!sessionId) { render(); saveFirebase(); return; }
+    try{
+      fetch('/api/create-payment-intent', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action:'session_total', sessionId: sessionId})})
+      .then(function(r){ return r.json(); }).then(function(d){
+        try{
+          var t = null;
+          if(d && d.totale != null) t = Number(d.totale);
+          else if(d && d.total != null) t = Number(d.total);
+          else if(d && d.amount_total != null) t = Number(d.amount_total)/100;
+          if(t != null && !isNaN(t)) totalePagato = t;
+          if(d && d.email && !cliente.email) cliente.email = d.email;
+          if(d && d.metodo) metodoSnap = d.metodo;
+        }catch(e){}
+        render(); saveFirebase();
+      }).catch(function(){ render(); saveFirebase(); });
+    }catch(e){ render(); saveFirebase(); }
+  }
+  var giaSalvato = false;
+  function saveFirebase(){
+    if(giaSalvato) return; giaSalvato = true;
+    if(!orderId){ document.getElementById('statoSave').textContent = 'ID ordine mancante, non posso salvare in Admin.'; return; }
+    try{
+      if(!window.firebase || !window.firebase.apps || window.firebase.apps.length === 0){
+        try{ window.firebase.initializeApp(FIREBASE_CONFIG); }catch(e){}
+      }
+      var db = window.firebase.firestore();
+      var ordine = {
+        id: String(orderId),
+        data: new Date().toISOString(),
+        cliente: { nome: String(cliente.nome||''), email: String(cliente.email||''), telefono: String(cliente.telefono||''), indirizzo: String(cliente.indirizzo||''), cap: String(cliente.cap||''), citta: String(cliente.citta||'') },
+        items: items,
+        totale: Number(totalePagato||0),
+        totaleProdotti: Number(totaleProdotti||0),
+        sconto: Number(Math.max(0, totaleProdotti - totalePagato)),
+        metodoPagamento: String(metodoSnap||'carta'),
+        stato: 'Nuovo',
+        tracking: '',
+        tipoSpedizione: String(tipoSped||''),
+        dataRitiro: String(dataRitiro||''),
+        fasciaRitiro: String(fasciaRitiro||'')
+      };
+      db.collection('ordini').doc(String(orderId)).set(ordine, {merge:true}).then(function(){
+        document.getElementById('statoSave').textContent = 'Ordine salvato in Admin con ID ' + orderId + ' (stesso di Stripe).';
+      }).catch(function(e){
+        document.getElementById('statoSave').textContent = 'Salvataggio in Admin non riuscito, ma il pagamento è andato. ID: ' + orderId;
+      });
+    }catch(e){
+      document.getElementById('statoSave').textContent = 'Salvataggio in Admin non riuscito, ma il pagamento è andato. ID: ' + orderId;
+    }
+  }
+  document.getElementById('torna').onclick = function(){
+    try{
+      localStorage.removeItem('ordine_in_attesa_86');
+      localStorage.removeItem('sessionIdStripe86');
+      localStorage.removeItem('pagamentoFatto86');
+      localStorage.removeItem('snapshot_ordine_86'); localStorage.removeItem('snapshot_backup_86');
+      localStorage.removeItem('grazie_ordine_86');
+      localStorage.removeItem('grazie_deve_restare_86');
+    }catch(e){}
+    window.location.href = 'https://ilmondodellapelle.it/';
+  };
+  fetchTotaleVero();
+})();
+</script>
+</body>
+</html>
