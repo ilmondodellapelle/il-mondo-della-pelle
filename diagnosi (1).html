@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DIAGNOSI V2 — Funziona o no?</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;padding:20px}
+.box{max-width:620px;margin:0 auto;background:#111;border:1px solid #333;border-radius:16px;padding:20px}
+h1{font-size:20px;text-align:center} .riga{background:#000;border:1px solid #333;border-radius:10px;padding:12px;margin:10px 0;font-size:14px;line-height:1.6}
+.ok{color:#22c55e;font-weight:900} .no{color:#E30613;font-weight:900} .att{color:#facc15;font-weight:900}
+#risultato{font-size:18px;font-weight:900;text-align:center;padding:14px;border-radius:10px;margin:12px 0}
+button{width:100%;background:#E30613;color:#fff;border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:900;cursor:pointer;margin-top:10px}
+button.sec{background:#111;border:1px solid #333}
+.small{color:#888;font-size:12px;text-align:center;margin-top:12px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>DIAGNOSI V2 — Funziona o no?</h1>
+  <p style="text-align:center;color:#bbb;font-size:13px">Ti dice tutto: pagamento, GRAZIE, Admin. Non tocca il sito vero, non tocca Carta.</p>
+  <div id="risultato" style="background:#222">Premi CONTROLLA ORA</div>
+  <div id="out"></div>
+  <button id="btnCheck">CONTROLLA ORA</button>
+  <button class="sec" id="btnGrazie">PROVA GRAZIE.HTML</button>
+  <button class="sec" id="btnPulisci">PULISCI ORDINE IN ATTESA</button>
+  <p class="small">Se vedi FUNZIONA verde, puoi provare il sito.<br>Se vedi NON FUNZIONA rosso, dimmi quale riga è rossa.<br><a href="/" style="color:#fff">← Torna al sito vero</a></p>
+</div>
+<script>
+var FIREBASE_CONFIG = {apiKey:"AIzaSyBabZpRL9LApSZpP9CubWDc98a-JZIdlcA",authDomain:"il-mondo-della-pelle.firebaseapp.com",projectId:"il-mondo-della-pelle",storageBucket:"il-mondo-della-pelle.firebasestorage.app",messagingSenderId:"1080937087626",appId:"1:1080937087626:web:3f7c9e5e6a3b8d2c1e0f"};
+function riga(testo, stato, dett){
+  var c = stato==='ok'?'ok':(stato==='no'?'no':'att');
+  var s = stato==='ok'?'✅ OK':(stato==='no'?'❌ NO':'⚠️ ATTENZIONE');
+  return '<div class="riga"><span class="'+c+'">'+s+'</span> — '+testo+'<br><span style="color:#bbb">'+(dett||'')+'</span></div>';
+}
+async function controlla(){
+  var out = document.getElementById('out');
+  var ris = document.getElementById('risultato');
+  out.innerHTML = '<div class="riga">Controllo in corso...</div>';
+  ris.textContent = 'Controllo...'; ris.style.background='#222';
+  var html = '';
+  var problemi = [];
+  var okCount = 0;
+  // 1. Sito
+  try{
+    var r = await fetch('/', {method:'GET'});
+    if(r.ok){ html += riga('1. Sito vero si apre','ok','Status: '+r.status); okCount++; } else { html += riga('1. Sito vero si apre','no','Status: '+r.status); problemi.push('sito'); }
+  }catch(e){ html += riga('1. Sito vero si apre','no','Errore: '+e.message); problemi.push('sito'); }
+  // 2. Grazie.html
+  try{
+    var r3 = await fetch('/grazie.html', {method:'GET'});
+    if(r3.ok){ html += riga('2. grazie.html esiste','ok','Status: '+r3.status); okCount++; } else { html += riga('2. grazie.html esiste','no','Status: '+r3.status); problemi.push('grazie'); }
+  }catch(e){ html += riga('2. grazie.html esiste','no','Errore: '+e.message); problemi.push('grazie'); }
+  // 3. Collegamento - deve NON esserci, perché ora non serve
+  try{
+    var r2 = await fetch('/collegamento-grazie.js', {method:'GET'});
+    if(r2.ok){ html += riga('3. File collegamento','att','C’è ancora. Se index non ha la riga, non dà fastidio. Se index ha la riga, può bloccare Carta. Meglio cancellarlo.'); }
+    else { html += riga('3. File collegamento','ok','Non c’è (404). Bene, ora non serve, il collegamento lo fa Stripe via API.'); okCount++; }
+  }catch(e){ html += riga('3. File collegamento','ok','Non c’è. Bene.'); okCount++; }
+  // 4. Snapshot
+  var snap = null; try{ var raw = localStorage.getItem('snapshot_ordine_86'); if(raw) snap = JSON.parse(raw); }catch(e){}
+  if(snap && snap.items && snap.items.length>0){ html += riga('4. Snapshot con prodotti','ok','Prodotti: '+snap.items.length+' — Totale: '+(snap.totale||'')+' — Ordine: '+(snap.orderId||'')); okCount++; }
+  else { html += riga('4. Snapshot con prodotti','att','Non c’è o vuoto. Normale se non hai appena pagato. Se hai pagato e non c’è, il carrello ha perso i prodotti.'); }
+  // 5. Ordine in attesa
+  var att = null; try{ var raw2 = localStorage.getItem('ordine_in_attesa_86'); if(raw2) att = JSON.parse(raw2); }catch(e){}
+  var oid = (att && att.id) ? String(att.id) : '';
+  if(att && att.id){ html += riga('5. Ordine in attesa','att','ID: '+att.id+' — Session: '+(att.sessionId||'manca')+' — Se è vecchio e Carta non si apre, premi PULISCI.'); }
+  else { html += riga('5. Ordine in attesa','ok','Non c’è, nessun ordine vecchio che blocca Carta.'); okCount++; }
+  // 6. Pagamento fatto
+  var pf = ''; try{ pf = localStorage.getItem('pagamentoFatto86')||''; }catch(e){}
+  var grazieOrd = null; try{ var graw = localStorage.getItem('grazie_ordine_86'); if(graw) grazieOrd = JSON.parse(graw); }catch(e){}
+  if(pf==='1'){ html += riga('6. Pagamento fatto','att','pagamentoFatto86 = 1. Hai pagato, ma GRAZIE non si è aperta o non hai ancora visto il messaggio.'); }
+  else if(grazieOrd && grazieOrd.id){ html += riga('6. GRAZIE mostrata','ok','grazie_ordine_86 esiste, ID: '+grazieOrd.id+' — Vuol dire che GRAZIE si è aperta una volta.'); okCount++; }
+  else { html += riga('6. Pagamento / GRAZIE','ok','Non hai appena pagato, niente da mostrare.'); okCount++; }
+  // 7. API - sessione
+  var sid = ''; try{ sid = (att && att.sessionId) || localStorage.getItem('sessionIdStripe86') || ''; }catch(e){}
+  var apiPagato = false; var apiTot = '';
+  if(sid){
+    try{
+      var urlApi = '/api/create-payment-intent'; try{ var u = (localStorage.getItem('stripe_url')||'').trim(); if(u && u.indexOf('vercel')!==-1) urlApi = u; }catch(e){}
+      var rr = await fetch(urlApi, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action:'session_total', sessionId: sid})});
+      var dd = await rr.json().catch(function(){ return {}; });
+      var pagato = (dd && (dd.paid===true || dd.payment_status==='paid' || dd.status==='complete'));
+      apiPagato = pagato;
+      apiTot = (dd && (dd.totale!=null?dd.totale:dd.total)) || '';
+      if(pagato){ html += riga('7. API dice PAGATO','ok','Session: '+sid.slice(0,20)+'... — Ordine API: '+(dd.orderId||'')+' — Totale API: '+apiTot); okCount++; }
+      else { html += riga('7. API dice PAGATO','no','API dice NON pagato. Risposta: '+(JSON.stringify(dd).slice(0,250))); problemi.push('api'); }
+      if(dd && dd.orderId && !oid) oid = String(dd.orderId);
+    }catch(e){ html += riga('7. API risponde','no','Errore API: '+e.message); problemi.push('api'); }
+  } else {
+    html += riga('7. API — sessione','att','Non c’è sessionId, quindi non posso chiedere se è pagato. Normale se non hai appena pagato.');
+  }
+  // 8. Admin - Firebase ordini
+  var checkOid = oid || (grazieOrd && grazieOrd.id ? String(grazieOrd.id) : '') || (snap && snap.orderId ? String(snap.orderId) : '');
+  if(checkOid){
+    try{
+      if(!window.firebase || !window.firebase.apps || window.firebase.apps.length===0){ try{ window.firebase.initializeApp(FIREBASE_CONFIG); }catch(e){} }
+      var db = window.firebase.firestore();
+      var doc = await db.collection('ordini').doc(String(checkOid)).get();
+      if(doc.exists){
+        var d = doc.data() || {};
+        var nItems = (d.items && d.items.length) || 0;
+        var stato = d.stato || '';
+        if(nItems>0 && (stato==='Nuovo' || stato==='In attesa' || stato==='in_attesa_stripe')){
+          if(stato==='Nuovo' && nItems>0){ html += riga('8. Admin — ordine '+checkOid,'ok','Esiste in Admin, prodotti: '+nItems+', stato: '+stato+', totale: '+(d.totale||'')); okCount++; }
+          else { html += riga('8. Admin — ordine '+checkOid,'att','Esiste in Admin, ma stato: '+stato+', prodotti: '+nItems+'. Se è In attesa, vuol dire che hai pagato ma non ha aggiornato a Nuovo.'); problemi.push('admin-stato'); }
+        } else if(nItems===0){
+          html += riga('8. Admin — ordine '+checkOid,'no','Esiste in Admin ma SENZA prodotti (0). È il problema che avevi: ordine senza prodotti.'); problemi.push('admin-prodotti');
+        } else {
+          html += riga('8. Admin — ordine '+checkOid,'att','Esiste, stato: '+stato+', prodotti: '+nItems);
+        }
+      } else {
+        html += riga('8. Admin — ordine '+checkOid,'no','NON esiste in Admin. Se in Stripe è pagato, vuol dire che il salvataggio si è perso.'); problemi.push('admin-manca');
+      }
+    }catch(e){ html += riga('8. Admin — Firebase','no','Errore Firebase: '+e.message); problemi.push('admin'); }
+  } else {
+    html += riga('8. Admin','att','Non c’è ID ordine da controllare. Normale se non hai appena pagato.');
+  }
+  out.innerHTML = html;
+  // Risultato finale
+  if(problemi.length===0){
+    ris.textContent = '✅ FUNZIONA — Tutto ok, puoi provare il sito';
+    ris.style.background = '#14532d';
+  } else {
+    // Se solo problemi di attesa vecchi, è comunque da pulire
+    ris.textContent = '❌ NON FUNZIONA — Problemi: ' + problemi.join(', ');
+    ris.style.background = '#7f1d1d';
+  }
+}
+document.getElementById('btnCheck').onclick = controlla;
+document.getElementById('btnGrazie').onclick = function(){
+  var oid = ''; try{ var a = JSON.parse(localStorage.getItem('ordine_in_attesa_86')||'{}'); if(a && a.id) oid = String(a.id); }catch(e){}
+  var sid = ''; try{ sid = localStorage.getItem('sessionIdStripe86')||''; }catch(e){}
+  if(!oid) oid = '123456';
+  window.location.href = '/grazie.html?order=' + encodeURIComponent(oid) + (sid ? '&session_id=' + encodeURIComponent(sid) : '');
+};
+document.getElementById('btnPulisci').onclick = function(){
+  try{ localStorage.removeItem('ordine_in_attesa_86'); localStorage.removeItem('sessionIdStripe86'); localStorage.removeItem('pagamentoFatto86'); localStorage.removeItem('clientSecretStripe86'); }catch(e){}
+  alert('Pulito. Ora chiudi e riapri il sito e prova Carta.');
+};
+controlla();
+</script>
+</body>
+</html>
