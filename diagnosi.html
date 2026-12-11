@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagnosi Stripe - Il Mondo della Pelle</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#fff;color:#000;padding:16px}
+h1{font-size:18px;margin:0 0 8px}
+p{font-size:13px;color:#444;line-height:1.5}
+pre{white-space:pre-wrap;word-break:break-word;background:#f4f4f4;padding:12px;border:1px solid #ddd;font-size:12px;line-height:1.5;min-height:200px}
+button{width:100%;padding:14px;margin-top:10px;border:none;font-weight:900;cursor:pointer;font-size:14px}
+.btn-copy{background:#000;color:#fff}
+.btn-refresh{background:#E30613;color:#fff}
+</style>
+</head>
+<body>
+<h1>DIAGNOSI STRIPE - IL MONDO DELLA PELLE</h1>
+<p>Apri questa pagina sullo stesso telefono e stesso browser dove hai fatto il pagamento. Qui vedi cosa è rimasto salvato dopo l'ultimo ordine. Premi COPIA DIAGNOSI e incollala in chat.</p>
+<pre id="out">Caricamento...</pre>
+<button class="btn-copy" id="copyBtn">COPIA DIAGNOSI PER META AI</button>
+<button class="btn-refresh" onclick="location.reload()">AGGIORNA</button>
+<script>
+function safe(v){ try{ return JSON.parse(v); }catch(e){ return v; } }
+function build(){
+  var out=[];
+  out.push("DIAGNOSI STRIPE - "+new Date().toLocaleString());
+  try{
+    var loc=safe(localStorage.getItem("ordini_locali")||"[]");
+    out.push("ORDINI_LOCALI: "+JSON.stringify(loc).slice(0,4000));
+    if(Array.isArray(loc)&&loc.length){
+      var o=loc[0];
+      out.push("ULTIMO ORDINE: id="+(o.id||"")+" stato="+(o.stato||"")+" metodo="+(o.metodoPagamento||o.metodo||"")+" totale="+(o.totale||"")+" merce="+(o.merce||"")+" buono="+(o.buonoImporto||"")+" costoExtra="+(o.costoExtra||""));
+    } else { out.push("ULTIMO ORDINE: nessuno"); }
+  }catch(e){ out.push("ORDINI ERRORE "+e.message); }
+  try{ out.push("SNAPSHOT_ORDINE_86: "+String(localStorage.getItem("snapshot_ordine_86")||"null").slice(0,3000)); }catch(e){}
+  try{ out.push("GRAZIE_ORDINE_86: "+String(localStorage.getItem("grazie_ordine_86")||"null").slice(0,3000)); }catch(e){}
+  try{ out.push("CONF: "+String(localStorage.getItem("conferma_86")||"null").slice(0,1500)); }catch(e){}
+  try{
+    var keys=[];
+    for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf("86")!==-1) keys.push(k); }
+    out.push("CHIAVI 86: "+keys.join(", "));
+    for(var j=0;j<keys.length;j++){ out.push(keys[j]+" = "+String(localStorage.getItem(keys[j])||"").slice(0,2000)); }
+  }catch(e){}
+  try{ out.push("TOTALE STRIPE VERO: "+String(window._totaleStripeVero86||"non settato")); }catch(e){}
+  try{ out.push("URL: "+location.href); }catch(e){}
+  return out.join("\n\n");
+}
+function render(){
+  var s=build();
+  document.getElementById("out").textContent=s;
+  document.getElementById("copyBtn").onclick=function(){
+    try{ navigator.clipboard.writeText(s).then(function(){ this.textContent="COPIATO, INCOLLALO QUI"; }.bind(this)); }catch(e){ alert("Seleziona il testo e copialo"); }
+  };
+}
+render();
+setInterval(render, 2000);
+</script>
+</body>
+</html>
