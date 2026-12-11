@@ -3007,7 +3007,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
 <!-- CONFERMA V4 PASSO1 SOLO CARRELLO -->
 (function(){
  try{
-  window._confermaVersione86="v16-passo3-fix-cliente-spedizione";
+  window._confermaVersione86="v17-passo4-fix-cliente-da-snap";
   try{ console.log("[CONFERMA] v3 caricata"); }catch(e){}
   var KEY_CONF="conferma_completa_86";
   var KEY_RIT="display_ritiro_86";
@@ -3240,8 +3240,27 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
     }
     // DOM solo se ancora senza items (evita 2 pezzi vecchi quando hai tolto 1)
     try{ if(!items.length && dom.items.length) items=dom.items; }catch(e){}
-    // CLIENTE: se ancora vuoto ma SNAP ha cliente, usalo (anche senza match email, se SNAP recente)
-    try{ if((!cliente || !String(cliente.nome||'').trim()) && snap && snap.cliente && String(snap.cliente.nome||'').trim()) cliente=snap.cliente; }catch(e){}
+    // FIX CLIENTE v17: se cliente vuoto, prendilo da SNAP (foto di PAGA) anche senza match email, se SNAP recente e ha cliente
+    try{
+      if((!cliente || !String(cliente.nome||'').trim()) && snap && snap.cliente && String(snap.cliente.nome||'').trim()){
+        // SNAP è la foto al momento di PAGA, ha cliente pieno anche se ordini_locali ha cliente vuoto
+        cliente=snap.cliente;
+      }
+      // Se cliente ancora vuoto, cerca in TUTTI gli ordini_locali l'ultimo con cliente pieno (non solo quello con stesso id)
+      if((!cliente || !String(cliente.nome||'').trim())){
+        try{ var _locAll=safeParse(localStorage.getItem("ordini_locali")||"[]"); if(Array.isArray(_locAll)){ for(var _ca=0;_ca<_locAll.length;_ca++){ var _oA=_locAll[_ca]; if(_oA && _oA.cliente && String(_oA.cliente.nome||"").trim()){ cliente=_oA.cliente; break; } } } }catch(e){}
+      }
+      // Se cliente ancora vuoto, cerca in grazie_ordine_86
+      if((!cliente || !String(cliente.nome||'').trim()) && grazieOrd && grazieOrd.cliente && String(grazieOrd.cliente.nome||'').trim()) cliente=grazieOrd.cliente;
+      // FIX TIPO: se tipo è sbagliato (spedizione invece di ritiro), prendilo da SNAP, che ha tipo giusto al momento di PAGA
+      if(snap && snap.tipoSpedizione && String(snap.tipoSpedizione||"").trim()){
+        var _tipoSnap=String(snap.tipoSpedizione||"").toLowerCase();
+        if(_tipoSnap==="ritiro" || _tipoSnap==="spedizione"){
+          // Se SNAP è recente (2 ore) e ha tipo, usa SNAP, non la memoria vecchia
+          try{ if(snap.ts && (Date.now()-Number(snap.ts))<2*60*60*1000){ tipo=_tipoSnap; if(snap.dataRitiro) dataR=String(snap.dataRitiro||""); if(snap.fasciaRitiro) fascia=String(snap.fasciaRitiro||""); } }catch(e){ tipo=_tipoSnap; }
+        }
+      }
+    }catch(e){}
     if(!tipo && dom.tipo) tipo=dom.tipo;
     if(!tipo && stashedRit && stashedRit.tipo) tipo=String(stashedRit.tipo||"");
     if(!dataR && stashedRit && stashedRit.data) dataR=String(stashedRit.data||"");
