@@ -3007,7 +3007,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
 <!-- CONFERMA V4 PASSO1 SOLO CARRELLO -->
 (function(){
  try{
-  window._confermaVersione86="v15-passo2-fix-merce-cliente-totale";
+  window._confermaVersione86="v16-passo3-fix-cliente-spedizione";
   try{ console.log("[CONFERMA] v3 caricata"); }catch(e){}
   var KEY_CONF="conferma_completa_86";
   var KEY_RIT="display_ritiro_86";
@@ -3179,6 +3179,18 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
   }
   function buildData(){
     var ordine=getOrdine();
+    // FIX CLIENTE: se ordine è di un altro id, cerca in ordini_locali quello con l'id del messaggio
+    try{
+      var _domIdPre=null;
+      try{ var _oldPre=findOldOverlay(); if(_oldPre){ var _txtPre=_oldPre.textContent||""; var _mPre=_txtPre.match(/Ordine\s*n\.\s*([0-9]+)/i); if(_mPre) _domIdPre=_mPre[1]; } }catch(e){}
+      if(_domIdPre && (!ordine || String(ordine.id||"")!==String(_domIdPre))){
+        try{ var _loc2=safeParse(localStorage.getItem("ordini_locali")||"[]"); if(Array.isArray(_loc2)){ for(var _oi=0;_oi<_loc2.length;_oi++){ if(String(_loc2[_oi].id||"")===String(_domIdPre)){ ordine=_loc2[_oi]; break; } } } }catch(e){}
+      }
+      // Se cliente ancora vuoto, cerca in tutti gli ordini_locali uno con cliente e stesso id
+      if((!ordine || !ordine.cliente || !String(ordine.cliente.nome||"").trim()) && _domIdPre){
+        try{ var _loc3=safeParse(localStorage.getItem("ordini_locali")||"[]"); if(Array.isArray(_loc3)){ for(var _oj=0;_oj<_loc3.length;_oj++){ var _o3=_loc3[_oj]; if(_o3 && _o3.cliente && String(_o3.cliente.nome||"").trim() && String(_o3.id||"")===String(_domIdPre)){ if(!ordine) ordine=_o3; else ordine.cliente=_o3.cliente; break; } } } }catch(e){}
+      }
+    }catch(e){}
     // PASSO 1: se l'ultimo ordine e Stripe, non costruire dati per il messaggio nuovo
     try{
       if(ordine && (isMetodoStripe86(ordine.metodoPagamento) || isMetodoStripe86(ordine.metodo))) return null;
