@@ -3057,7 +3057,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
 <!-- CONFERMA V4 PASSO1 SOLO CARRELLO -->
 (function(){
  try{
-  window._confermaVersione86="v34-passo21-salva-ordine-vero-firebase-in-attesa";
+  window._confermaVersione86="v35-passo23-grazie-salva-admin-firebase";
   try{ console.log("[CONFERMA] v3 caricata"); }catch(e){}
   var KEY_CONF="conferma_completa_86";
   var KEY_RIT="display_ritiro_86";
@@ -3830,6 +3830,6 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
  }catch(e){}
 })();
 </script>
-</body>
+<script>(function(){ window._salvaOrdineFirebase86 = async function(ord){ try{ var cfg={apiKey:"AIzaSyBabZpRL9LApSZpP9CubWDc98a-JZIdlcA",authDomain:"il-mondo-della-pelle.firebaseapp.com",projectId:"il-mondo-della-pelle",storageBucket:"il-mondo-della-pelle.firebasestorage.app",messagingSenderId:"1080937087626",appId:"1:1080937087626:web:3f7c9e5e6a3b8d2c1e0f"}; function ls(src){ return new Promise(function(res){ var s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=res; document.head.appendChild(s); }); } if(!window.firebase || !window.firebase.firestore){ await ls("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"); await ls("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"); } if(!window.firebase.apps || window.firebase.apps.length===0) window.firebase.initializeApp(cfg); var db=window.firebase.firestore(); await db.collection("ordini").doc(String(ord.id)).set(ord,{merge:true}); }catch(e){} }; })();</script></body>
 
 </html>
