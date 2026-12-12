@@ -2531,7 +2531,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       if(!window.Stripe) return;
       window._mounting86g=true;
       try{
-        var oid=String(100000+(Date.now()%900000));
+        var oid=String(window._orderId86||String(100000+(Date.now()%900000))); try{ window._orderId86=oid; }catch(e){}
         var res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:Math.round(tot*100),currency:"eur",orderId:oid,metodo:(window._metodoStripe86||"carta"),flow:"payment-element-86g",email:(function(){try{var _ins=document.querySelectorAll("input");for(var _k=0;_k<_ins.length;_k++){var _v=_ins[_k].value||"";if(_v.indexOf("@")!==-1)return _v.trim();}return "";}catch(e){return "";}})(),return_url: (window.location.origin + '/?pagamento=ok&order=' + oid + '&session_id={CHECKOUT_SESSION_ID}'), base: window.location.origin, origin: window.location.origin,buono:null,buoniAdmin:(window._buoniAdmin||null),couponCode:""})});
         var data={}; try{data=await res.json();}catch(e){}
         if(!res.ok||!data.clientSecret&&!data.client_secret){ el.textContent="Pagamento non disponibile in questo momento, riprova. Resta in questa pagina."; window._mounting86g=false; return; }
@@ -2539,6 +2539,8 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       // SALVA PRIMA - Come Bonifico: salva ordine come in_attesa prima di pagare, così anche se Stripe non chiama, l'ordine c'è in Admin
       try{
         var _ordAttesa = { id: (window._orderId86 || Date.now()), data: new Date().toISOString(), stato: 'in_attesa_stripe', metodo: (window._metodoStripe86 || window._metodo86 || 'carta'), totale: (window._totaleStripeVero86 || tot || 0), sessionId: window._sessionIdStripe86, email: (window._email86 || '') };
+        // FIX v35: non sovrascrivere cliente/items veri con vuoti - prendi da ordine già salvato in _giPaga86
+        try{ var _prevAtt=null; try{ _prevAtt=JSON.parse(localStorage.getItem("ordine_in_attesa_86")||"null"); }catch(e){} if(_prevAtt && Array.isArray(_prevAtt.items) && _prevAtt.items.length){ _ordAttesa.cliente=_prevAtt.cliente; _ordAttesa.items=_prevAtt.items; _ordAttesa.merce=_prevAtt.merce; _ordAttesa.tipoSpedizione=_prevAtt.tipoSpedizione; _ordAttesa.dataRitiro=_prevAtt.dataRitiro; _ordAttesa.fasciaRitiro=_prevAtt.fasciaRitiro; } else { try{ var _snapPrev=JSON.parse(localStorage.getItem("snapshot_ordine_86")||"null"); if(_snapPrev && _snapPrev.cliente){ _ordAttesa.cliente=_snapPrev.cliente; } if(_snapPrev && Array.isArray(_snapPrev.items) && _snapPrev.items.length){ _ordAttesa.items=_snapPrev.items; _ordAttesa.merce=_snapPrev.totale; } }catch(e){} } }catch(e){}
         try{ _ordAttesa._ts86 = Date.now(); }catch(e){} localStorage.setItem('ordine_in_attesa_86', JSON.stringify(_ordAttesa));
         // FIX v33: salva anche display_totali e snapshot QUI, dove si crea il pagamento, non solo in PAGA - così grazie.html ha Merce e Totale
         try{
@@ -2550,7 +2552,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
         // Salva anche in ordini_locali così appare in Admin anche se la conferma si perde
         try{
           var _loc = JSON.parse(localStorage.getItem('ordini_locali') || '[]');
-          _loc.push({ id: _ordAttesa.id, data: _ordAttesa.data, cliente: { email: _ordAttesa.email }, items: [], totale: _ordAttesa.totale, metodo: _ordAttesa.metodo, metodoPagamento: _ordAttesa.metodo, stato: 'in_attesa_stripe', sessionId: _ordAttesa.sessionId });
+          _loc.push({ id: _ordAttesa.id, data: _ordAttesa.data, cliente: _ordAttesa.cliente||{ email: _ordAttesa.email }, items: _ordAttesa.items||[], totale: _ordAttesa.totale, merce: _ordAttesa.merce||_ordAttesa.totale, metodo: _ordAttesa.metodo, metodoPagamento: _ordAttesa.metodo, stato: 'in_attesa_stripe', sessionId: _ordAttesa.sessionId });
           localStorage.setItem('ordini_locali', JSON.stringify(_loc));
           // FIX ORDINE ADMIN: se c'e' la funzione Firebase del sito, salva anche li' lo stesso ordine; se non c'e', resta in ordini_locali e NON viene cancellato al reload.
           try{ if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_loc[_loc.length-1]); }catch(e2){}
@@ -3057,7 +3059,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
 <!-- CONFERMA V4 PASSO1 SOLO CARRELLO -->
 (function(){
  try{
-  window._confermaVersione86="v35-passo23-grazie-salva-admin-firebase";
+  window._confermaVersione86="v35-passo23-stesso-id-ordine-e-cliente-veri";
   try{ console.log("[CONFERMA] v3 caricata"); }catch(e){}
   var KEY_CONF="conferma_completa_86";
   var KEY_RIT="display_ritiro_86";
