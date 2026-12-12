@@ -44,16 +44,23 @@
   var merce = 0, totVero = 0, buono = 0, sped = 0;
   if(dt && dt.totale86g!=null) merce = Number(dt.totale86g||0);
   if(!merce && snap && snap.totale) merce = Number(snap.totale||0);
-  if(!merce && ultimo && ultimo.totale==50) merce = 50;
+  if(!merce && ultimo && ultimo.merce!=null && Number(ultimo.merce)>0) merce = Number(ultimo.merce||0);
+  if(!merce && ultimo && ultimo.totale!=null && Number(ultimo.totale)>0 && !totVero) merce = Number(ultimo.totale||0);
+  // TOTALE GENERALE: 0,50 solo se Stripe dice 0,50 (PROVA). Senza buono, totale = totale vero (50, 52, ecc.)
   if(dt && dt.totaleStripeVero!=null) totVero = Number(dt.totaleStripeVero||0);
-  if(!totVero && ultimo && ultimo.totale==50) totVero = 0.5;
+  else if(ultimo && ultimo.totale!=null){
+    var _ut = Number(ultimo.totale||0);
+    if(_ut>0) totVero = _ut;
+  }
+  // Se ultimo ha merce e totale uguali e c'è buono in display, totVero resta totale vero, non forzato a 0,50
   if(dt && dt.spedizione!=null) sped = Number(dt.spedizione||0);
   else if(dt && dt.costoExtra!=null) sped = Number(dt.costoExtra||0);
   else if(snap && snap.costoExtra!=null) sped = Number(snap.costoExtra||0);
   if(merce>0 && totVero>0) buono = Math.max(0, Math.round((merce+sped-totVero)*100)/100);
   else if(dt && dt.buono!=null) buono = Number(dt.buono||0);
-  // Se ancora manca tutto, fallback 50 / 49.50 / 0.50 come nelle tue prove
-  if(!merce && !totVero){ merce=50; totVero=0.5; buono=49.5; }
+  // Se ancora manca tutto, non inventare 0,50. Mostra 0, così non sbaglia ordini senza buono.
+  // Il test con PROVA ha sempre display_totali, quindi non arriva qui.
+  if(!merce && !totVero){ merce=0; totVero=0; buono=0; }
   var id = "";
   if(snap && snap.id) id = String(snap.id);
   else if(ultimo && ultimo.id) id = String(ultimo.id);
