@@ -45,49 +45,17 @@
   if(dt && dt.totale86g!=null) merce = Number(dt.totale86g||0);
   if(!merce && snap && snap.totale) merce = Number(snap.totale||0);
   if(!merce && ultimo && ultimo.merce!=null && Number(ultimo.merce)>0) merce = Number(ultimo.merce||0);
-  if(!merce && ultimo && ultimo.totale!=null && Number(ultimo.totale)>0 && !totVero) merce = Number(ultimo.totale||0);
-  // TOTALE GENERALE: 0,50 solo se Stripe dice 0,50 (PROVA). Senza buono, totale = totale vero (50, 52, ecc.)
+  // PASSO35: totale generale. 0,50 solo se Stripe dice 0,50. Senza buono, totale = totale vero (50, 52, ecc.). Non forzare 50 -> 0,50.
   if(dt && dt.totaleStripeVero!=null) totVero = Number(dt.totaleStripeVero||0);
-  else if(ultimo && ultimo.totale!=null){
-    var _ut = Number(ultimo.totale||0);
-    if(_ut>0) totVero = _ut;
-  }
-  // Se ultimo ha merce e totale uguali e c'è buono in display, totVero resta totale vero, non forzato a 0,50
+  else if(ultimo && ultimo.totale!=null && Number(ultimo.totale)>0) totVero = Number(ultimo.totale||0);
   if(dt && dt.spedizione!=null) sped = Number(dt.spedizione||0);
   else if(dt && dt.costoExtra!=null) sped = Number(dt.costoExtra||0);
   else if(snap && snap.costoExtra!=null) sped = Number(snap.costoExtra||0);
   if(merce>0 && totVero>0) buono = Math.max(0, Math.round((merce+sped-totVero)*100)/100);
   else if(dt && dt.buono!=null) buono = Number(dt.buono||0);
-  // Se ancora manca tutto, non inventare 0,50. Mostra 0, così non sbaglia ordini senza buono.
-  // Il test con PROVA ha sempre display_totali, quindi non arriva qui.
+  // Se ancora manca tutto, non inventare 0,50. Mostra quello che c'è, buono 0. Il test con PROVA ha sempre display_totali, quindi non arriva qui.
   if(!merce && !totVero){ merce=0; totVero=0; buono=0; }
   var id = "";
-  // PASSO34: leggi messaggio_<id> (1 solo ID, 1 solo salvataggio prima di Stripe, mai sovrascritto)
-  var mess = null;
-  try{
-    var _u34 = new URLSearchParams(location.search); var _idUrl = _u34.get("ordine")||_u34.get("order")||"";
-    if(_idUrl){ try{ mess = JSON.parse(localStorage.getItem("messaggio_"+String(_idUrl))||"null"); }catch(e){} }
-    if(!mess){ try{ var _lastId = localStorage.getItem("messaggio_last_id_86")||""; if(_lastId) mess = JSON.parse(localStorage.getItem("messaggio_"+_lastId)||"null"); }catch(e){} }
-    if(!mess){ try{ mess = JSON.parse(localStorage.getItem("ordine_vero_86")||"null"); }catch(e){} }
-  }catch(e){}
-  // Se mess ha totaleStripeVero, usa quello come totVero (da Stripe solo buono e totale)
-  try{ if(mess && mess.totaleStripeVero!=null && Number(mess.totaleStripeVero)>0) totVero = Number(mess.totaleStripeVero); }catch(e){}
-  try{ if(mess && mess.merce!=null && Number(mess.merce)>0) merce = Number(mess.merce); }catch(e){}
-  try{ if(mess && mess.buonoImporto!=null && Number(mess.buonoImporto)>0) buono = Number(mess.buonoImporto); else if(merce>0 && totVero>0) buono = Math.max(0, Math.round((merce+sped-totVero)*100)/100); }catch(e){}
-  // Dati cliente e spedizione da mess (come Bonifico)
-  var clienteNome="", clienteCognome="", clienteEmail2="", clienteTel="", clienteIndirizzo="", clienteCap="", clienteCitta="", tipoSpedMess="", dataRitMess="", fasciaRitMess="";
-  try{
-    if(mess && mess.cliente){ clienteNome=mess.cliente.nome||""; clienteCognome=mess.cliente.cognome||""; clienteEmail2=mess.cliente.email||""; clienteTel=mess.cliente.telefono||""; clienteIndirizzo=mess.cliente.indirizzo||""; clienteCap=mess.cliente.cap||""; clienteCitta=mess.cliente.citta||""; }
-    if(mess && mess.tipoSpedizione) tipoSpedMess=String(mess.tipoSpedizione);
-    if(mess && mess.dataRitiro) dataRitMess=String(mess.dataRitiro);
-    if(mess && mess.fasciaRitiro) fasciaRitMess=String(mess.fasciaRitiro);
-  }catch(e){}
-  // Se mess non c'è, fallback a snap/ultimo come prima
-  try{
-    if(!clienteNome && snap && snap.cliente){ clienteNome=snap.cliente.nome||""; clienteCognome=snap.cliente.cognome||""; clienteEmail2=snap.cliente.email||""; clienteTel=snap.cliente.telefono||""; clienteIndirizzo=snap.cliente.indirizzo||""; clienteCap=snap.cliente.cap||""; clienteCitta=snap.cliente.citta||""; }
-    if(!tipoSpedMess && snap && snap.tipoSpedizione) tipoSpedMess=String(snap.tipoSpedizione);
-  }catch(e){}
-
   if(snap && snap.id) id = String(snap.id);
   else if(ultimo && ultimo.id) id = String(ultimo.id);
   else { try{ var u=new URLSearchParams(location.search); id = u.get("ordine")||""; }catch(e){} }
@@ -211,25 +179,20 @@
   }catch(e){}
 }, 1200);
 
-  // PASSO34: mostra nome cognome e indirizzo nel messaggio, senza rompere il resto. Se non trova il contenitore, non fa niente.
+  // PASSO35: mostra nome cognome e indirizzo nel messaggio, senza rompere il resto.
   try{
-    var _cont = document.querySelector("body");
-    if(_cont && (clienteNome || clienteIndirizzo || tipoSpedMess)){
-      var _div = document.createElement("div");
-      _div.id = "dati-cliente-passo34";
-      _div.style.cssText = "margin:12px 0; padding:12px; border:1px solid #333; font-size:14px; line-height:1.6;";
-      var _html34 = "";
-      if(clienteNome || clienteCognome) _html34 += "<div><b>" + (clienteNome+" "+clienteCognome).trim() + "</b></div>";
-      if(clienteEmail2) _html34 += "<div>" + clienteEmail2 + "</div>";
-      if(clienteTel) _html34 += "<div>" + clienteTel + "</div>";
-      if(tipoSpedMess==="spedizione" && clienteIndirizzo) _html34 += "<div>Spedizione a: " + clienteIndirizzo + ", " + clienteCap + " " + clienteCitta + "</div>";
-      else if(tipoSpedMess==="spedizione") _html34 += "<div>Spedizione</div>";
-      else if(tipoSpedMess==="ritiro") _html34 += "<div>Ritiro in negozio" + (dataRitMess ? " - " + dataRitMess : "") + (fasciaRitMess ? " " + fasciaRitMess : "") + "</div>";
-      _div.innerHTML = _html34;
-      var _art = null;
-      try{ var _all = document.querySelectorAll("div"); for(var _i=0;_i<_all.length;_i++){ if((_all[_i].textContent||"").indexOf("Articoli")!==-1){ _art=_all[_i]; break; } } }catch(e){}
+    var _cn="", _cc="", _ce="", _ct="", _ci="", _ccap="", _ccit="", _tipoM="", _dataM="", _fasciaM="";
+    try{ if(snap && snap.cliente){ _cn=snap.cliente.nome||""; _cc=snap.cliente.cognome||""; _ce=snap.cliente.email||""; _ct=snap.cliente.telefono||""; _ci=snap.cliente.indirizzo||""; _ccap=snap.cliente.cap||""; _ccit=snap.cliente.citta||""; } }catch(e){}
+    try{ if(!_cn && ultimo && ultimo.cliente){ _cn=ultimo.cliente.nome||""; _cc=ultimo.cliente.cognome||""; _ce=ultimo.cliente.email||""; _ct=ultimo.cliente.telefono||""; _ci=ultimo.cliente.indirizzo||""; _ccap=ultimo.cliente.cap||""; _ccit=ultimo.cliente.citta||""; } }catch(e){}
+    try{ if(snap && snap.tipoSpedizione) _tipoM=String(snap.tipoSpedizione); if(!_tipoM && ultimo && ultimo.tipoSpedizione) _tipoM=String(ultimo.tipoSpedizione); }catch(e){}
+    try{ if(snap && snap.dataRitiro) _dataM=String(snap.dataRitiro); if(snap && snap.fasciaRitiro) _fasciaM=String(snap.fasciaRitiro); }catch(e){}
+    if(_cn || _ci || _tipoM){
+      var _div=document.createElement("div"); _div.id="dati-cliente-passo35"; _div.style.cssText="margin:12px 0;padding:12px;border:1px solid #333;font-size:14px;line-height:1.6;";
+      var _h=""; if(_cn||_cc) _h+="<div><b>"+(_cn+" "+_cc).trim()+"</b></div>"; if(_ce) _h+="<div>"+_ce+"</div>"; if(_ct) _h+="<div>"+_ct+"</div>";
+      if(_tipoM==="spedizione" && _ci) _h+="<div>Spedizione a: "+_ci+", "+_ccap+" "+_ccit+"</div>"; else if(_tipoM==="spedizione") _h+="<div>Spedizione</div>"; else if(_tipoM==="ritiro") _h+="<div>Ritiro in negozio"+(_dataM?" - "+_dataM:"")+(_fasciaM?" "+_fasciaM:"")+"</div>";
+      _div.innerHTML=_h;
+      var _art=null; try{ var _all=document.querySelectorAll("div"); for(var _i=0;_i<_all.length;_i++){ if((_all[_i].textContent||"").indexOf("Articoli")!==-1){ _art=_all[_i]; break; } } }catch(e){}
       if(_art && _art.parentNode) _art.parentNode.insertBefore(_div, _art);
-      else _cont.insertBefore(_div, _cont.firstChild);
     }
   }catch(e){}
 </script>
