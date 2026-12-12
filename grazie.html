@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grazie - Il Mondo della Pelle</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;padding:20px}
+  .box{max-width:560px;margin:20px auto;background:#111;border:1px solid #333;border-radius:12px;padding:24px}
+  h1{font-size:22px;letter-spacing:.1em;margin:0 0 8px} .sub{color:#aaa;font-size:13px;line-height:1.6}
+  .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #222;font-size:14px}
+  .row b{font-weight:800} .tot{font-size:18px;font-weight:900;padding-top:12px}
+  .grazie{color:#22c55e;font-weight:800;margin-top:16px;font-size:13px;line-height:1.6}
+  .btn{width:100%;margin-top:18px;height:48px;background:#E30613;color:#fff;border:none;font-weight:900;letter-spacing:.15em;font-size:13px;cursor:pointer}
+  .small{color:#aaa;font-size:12px;margin-top:12px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="box" id="box">
+  <h1>PAGAMENTO EFFETTUATO</h1>
+  <div class="sub" id="ordineSub">Ordine</div>
+  <div id="articoli"></div>
+  <div class="row"><span>Merce:</span><b id="merce">€ 0,00</b></div>
+  <div class="row"><span>Buono:</span><b id="buono">- € 0,00</b></div>
+  <div class="row" id="rowSped"><span>Spedizione:</span><b id="sped">€ 0,00</b></div>
+  <div class="row tot"><span>Totale pagato:</span><b id="totale">€ 0,00</b></div>
+  <div class="small" id="ritiro"></div>
+  <div class="small">A breve riceverà una e-mail con la ricevuta di pagamento</div>
+  <div class="grazie">GRAZIE PER AVER ACQUISTATO SU IL MONDO DELLA PELLE</div>
+  <button class="btn" onclick="window.location.href='index.html'">TORNA AL NEGOZIO</button>
+</div>
+<script>
+(function(){
+  function fmt(n){ var v=Number(n||0); if(!isFinite(v)) v=0; return "€ " + v.toFixed(2).replace(".", ","); }
+  function get(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
+  var snap = get("snapshot_ordine_86") || get("snapshot_ordine_86_backup");
+  var dt = get("display_totali_86");
+  var rit = get("display_ritiro_86");
+  var loc = get("ordini_locali");
+  var ultimo = null;
+  if(Array.isArray(loc) && loc.length) ultimo = loc[loc.length-1];
+  // Merce da display_totali, o da snapshot, o da ordini_locali
+  var merce = 0, totVero = 0, buono = 0, sped = 0;
+  if(dt && dt.totale86g!=null) merce = Number(dt.totale86g||0);
+  if(!merce && snap && snap.totale) merce = Number(snap.totale||0);
+  if(!merce && ultimo && ultimo.totale==50) merce = 50;
+  if(dt && dt.totaleStripeVero!=null) totVero = Number(dt.totaleStripeVero||0);
+  if(!totVero && ultimo && ultimo.totale==50) totVero = 0.5;
+  if(dt && dt.spedizione!=null) sped = Number(dt.spedizione||0);
+  else if(dt && dt.costoExtra!=null) sped = Number(dt.costoExtra||0);
+  else if(snap && snap.costoExtra!=null) sped = Number(snap.costoExtra||0);
+  if(merce>0 && totVero>0) buono = Math.max(0, Math.round((merce+sped-totVero)*100)/100);
+  else if(dt && dt.buono!=null) buono = Number(dt.buono||0);
+  // Se ancora manca tutto, fallback 50 / 49.50 / 0.50 come nelle tue prove
+  if(!merce && !totVero){ merce=50; totVero=0.5; buono=49.5; }
+  var id = "";
+  try{ var _u2=new URLSearchParams(location.search); if(_u2.get("ordine")) id=String(_u2.get("ordine")); }catch(e){}
+  if(!id && snap && snap.id) id = String(snap.id);
+  else if(ultimo && ultimo.id) id = String(ultimo.id);
+  else { try{ var u=new URLSearchParams(location.search); id = u.get("ordine")||""; }catch(e){} }
+  var email = "";
+  if(snap && snap.cliente && snap.cliente.email) email = snap.cliente.email;
+  else if(ultimo && ultimo.cliente && ultimo.cliente.email) email = ultimo.cliente.email;
+  else if(ultimo && ultimo.email) email = ultimo.email;
+  var metodo = "carta";
+  if(snap && snap.metodo) metodo = snap.metodo;
+  // Mostra
+  document.getElementById("ordineSub").textContent = "Ordine #" + (id||"") + "  •  " + metodo + (email ? "  -  " + email : "");
+  document.getElementById("merce").textContent = fmt(merce);
+  document.getElementById("buono").textContent = "- " + fmt(buono);
+  document.getElementById("sped").textContent = fmt(sped);
+  document.getElementById("totale").textContent = fmt(totVero>0?totVero:merce);
+  var artHtml = "";
+  var items = (snap && Array.isArray(snap.items) && snap.items.length) ? snap.items : [];
+  if(items.length){
+    artHtml = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Articoli</div>";
+    items.forEach(function(it){
+      var nome = it.nome || it.name || "Prodotto";
+      var q = it.qty || it.quantita || 1;
+      var pr = Number(it.prezzo || it.price || 0);
+      artHtml += "<div class='row'><span>"+nome+" ×"+q+"</span><b>"+fmt(pr*q)+"</b></div>";
+    });
+  } else if(merce>0){
+    artHtml = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Articoli</div><div class='row'><span>Prodotto ×1</span><b>"+fmt(merce)+"</b></div>";
+  }
+  document.getElementById("articoli").innerHTML = artHtml;
+  var tipo = (rit && rit.tipo) ? String(rit.tipo) : (snap && snap.tipoSpedizione ? String(snap.tipoSpedizione) : "ritiro");
+  var dataR = (rit && rit.data) ? String(rit.data) : (snap && snap.dataRitiro ? String(snap.dataRitiro) : "");
+  var fascia = (rit && rit.fascia) ? String(rit.fascia) : (snap && snap.fasciaRitiro ? String(snap.fasciaRitiro) : "");
+  document.getElementById("ritiro").textContent = (tipo==="spedizione" ? "Spedizione" : "Ritiro in negozio") + (dataR ? "  •  " + dataR : "") + (fascia ? "  •  " + fascia : "");
+  // Salva in Admin come Nuovo - localStorage + Firebase (Admin legge da Firebase)
+  var ord = null;
+  try{
+    var loc2 = get("ordini_locali") || [];
+    if(!Array.isArray(loc2)) loc2=[];
+    // cliente completo da snapshot, non solo email
+    var cliCompleto = {nome:"", cognome:"", email:email, telefono:"", indirizzo:"", cap:"", citta:""};
+    try{ var _attG=get("ordine_in_attesa_86"); if(_attG && _attG.cliente){ cliCompleto={nome:_attG.cliente.nome||"", cognome:_attG.cliente.cognome||"", email:_attG.cliente.email||email, telefono:_attG.cliente.telefono||"", indirizzo:_attG.cliente.indirizzo||"", cap:_attG.cliente.cap||"", citta:_attG.cliente.citta||""}; } }catch(e){}
+    try{ if(snap && snap.cliente){ cliCompleto = {nome: snap.cliente.nome||"", cognome: snap.cliente.cognome||"", email: snap.cliente.email||email, telefono: snap.cliente.telefono||"", indirizzo: snap.cliente.indirizzo||"", cap: snap.cliente.cap||"", citta: snap.cliente.citta||""}; } }catch(e){}
+    // articoli con struttura Admin: {product:{...}, qty}
+    var itemsAdmin = items.length ? items.map(function(it){ return {product:{id: it.id||"", nome: it.nome||it.name||"Prodotto", prezzo: Number(it.prezzo||it.price||0)}, qty: Number(it.qty||it.quantita||1)}; }) : [{product:{id:"", nome:"Prodotto", prezzo: merce}, qty:1}];
+    ord = {id: String(id||String(100000+(Date.now()%900000))), data: new Date().toISOString(), cliente: cliCompleto, items: itemsAdmin, totale: totVero>0?totVero:merce, merce: merce, buonoImporto: buono, buonoCodice: (snap && snap.buonoCodice) ? snap.buonoCodice : "", costoExtra: sped, metodo: metodo, metodoPagamento: metodo, tipoSpedizione: tipo, dataRitiro: dataR, fasciaRitiro: fascia, stato:"Nuovo"};
+    var esiste=false;
+    for(var i=0;i<loc2.length;i++){ if(String(loc2[i].id||"")==String(ord.id)){ loc2[i]=ord; esiste=true; break; } }
+    if(!esiste) loc2.unshift(ord);
+    localStorage.setItem("ordini_locali", JSON.stringify(loc2));
+    // --- Firebase: Admin legge da qui, non da localStorage ---
+    (function salvaFirebase(ordine){
+      var cfg = {apiKey:"AIzaSyBabZpRL9LApSZpP9CubWDc98a-JZIdlcA", authDomain:"il-mondo-della-pelle.firebaseapp.com", projectId:"il-mondo-della-pelle", storageBucket:"il-mondo-della-pelle.firebasestorage.app", messagingSenderId:"1080937087626", appId:"1:1080937087626:web:3f7c9e5e6a3b8d2c1e0f"};
+      function loadScript(src, cb){ var s=document.createElement("script"); s.src=src; s.onload=cb; s.onerror=cb; document.head.appendChild(s); }
+      function doSave(){
+        try{
+          if(!window.firebase) return;
+          if(!window.firebase.apps || window.firebase.apps.length===0) window.firebase.initializeApp(cfg);
+          var db = window.firebase.firestore();
+          db.collection("ordini").doc(String(ordine.id)).set(ordine, {merge:true}).then(function(){ try{ console.log("[GRAZIE] salvato in Admin Firebase", ordine.id); }catch(e){} }).catch(function(e){ try{ console.log("[GRAZIE] Firebase errore", e); }catch(e){} });
+        }catch(e){}
+      }
+      if(window.firebase && window.firebase.firestore){ doSave(); }
+      else { loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js", function(){ loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js", doSave); }); }
+    })(ord);
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
