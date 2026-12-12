@@ -2536,6 +2536,13 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       try{
         var _ordAttesa = { id: (window._orderId86 || Date.now()), data: new Date().toISOString(), stato: 'in_attesa_stripe', metodo: (window._metodoStripe86 || window._metodo86 || 'carta'), totale: (window._totaleStripeVero86 || tot || 0), sessionId: window._sessionIdStripe86, email: (window._email86 || '') };
         try{ _ordAttesa._ts86 = Date.now(); }catch(e){} localStorage.setItem('ordine_in_attesa_86', JSON.stringify(_ordAttesa));
+        // FIX v33: salva anche display_totali e snapshot QUI, dove si crea il pagamento, non solo in PAGA - così grazie.html ha Merce e Totale
+        try{
+          var _totAtt = Number(_ordAttesa.totale||tot||0);
+          try{ localStorage.setItem('display_totali_86', JSON.stringify({totale86g:_totAtt, totaleStripeVero:_totAtt, buono:0, ts:Date.now()})); }catch(e){}
+          try{ var _emailAtt = _ordAttesa.email||""; var _inputsAtt=document.querySelectorAll("input"); var _nomeA="", _cognA="", _telA=""; try{ for(var _ia=0;_ia<_inputsAtt.length;_ia++){ var _vA=_inputsAtt[_ia].value||""; var _ph=(_inputsAtt[_ia].placeholder||"").toLowerCase(); if(_ph.indexOf("nome")!==-1 && _ph.indexOf("cognome")===-1) _nomeA=_vA; if(_ph.indexOf("cognome")!==-1) _cognA=_vA; if(_ph.indexOf("telefono")!==-1 || _ph.indexOf("tel")!==-1) _telA=_vA; } }catch(e){} localStorage.setItem('snapshot_ordine_86', JSON.stringify({cliente:{nome:_nomeA, cognome:_cognA, telefono:_telA, email:_emailAtt}, items:[{nome:"Prodotto", prezzo:_totAtt, qty:1}], metodo:_ordAttesa.metodo||"carta", tipoSpedizione:"ritiro", totale:_totAtt, ts:Date.now()})); }catch(e){}
+          try{ localStorage.setItem('snapshot_ordine_86_backup', localStorage.getItem('snapshot_ordine_86')||""); }catch(e){}
+        }catch(e){}
         // Salva anche in ordini_locali così appare in Admin anche se la conferma si perde
         try{
           var _loc = JSON.parse(localStorage.getItem('ordini_locali') || '[]');
@@ -2705,7 +2712,11 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       window._checkout86h = null;
       try{ var c3=document.getElementById("embedded-checkout-86h"); if(c3) c3.innerHTML=""; }catch(e){}
       await new Promise(function(res){ setTimeout(res, 50); });
-      try{ if(window._riprendiCheckout86 && window._sessioneDaRiprendere86){ cs = window._sessioneDaRiprendere86; if(window._sessionIdDaRiprendere86) window._sessionIdStripe86 = window._sessionIdDaRiprendere86; window._eraResume86 = true; window._riprendiCheckout86 = false; try{ localStorage.removeItem('clientSecretStripe86'); }catch(e){} } }catch(e){} var checkout=await stripe.initEmbeddedCheckout({clientSecret:cs, onComplete:async function(){ try{ if(window._polling86m) clearInterval(window._polling86m); }catch(e){} try{ window._pagamentoFatto86i=true; 
+      try{ if(window._riprendiCheckout86 && window._sessioneDaRiprendere86){ cs = window._sessioneDaRiprendere86; if(window._sessionIdDaRiprendere86) window._sessionIdStripe86 = window._sessionIdDaRiprendere86; window._eraResume86 = true; window._riprendiCheckout86 = false; try{ localStorage.removeItem('clientSecretStripe86'); }catch(e){} } }catch(e){} var checkout=await stripe.initEmbeddedCheckout({clientSecret:cs, onComplete:async function(){ try{ if(window._polling86m) clearInterval(window._polling86m); }catch(e){} try{ window._pagamentoFatto86i=true;
+    // FIX v33: vai SUBITO a grazie.html, senza aspettare fetch Stripe - il totale 0.50 lo ricostruisce grazie.html da display_totali / ordini_locali
+    try{ localStorage.setItem("pagamentoFatto86","1"); }catch(e){}
+    try{ var _oid=""; try{ var _attG=JSON.parse(localStorage.getItem("ordine_in_attesa_86")||"null"); if(_attG && _attG.id) _oid=String(_attG.id); }catch(e){} var _base=window.location.origin+window.location.pathname.replace("index.html","").replace("index",""); window.location.href=_base+"grazie.html"+(_oid?("?ordine="+_oid):""); return; }catch(e){}
+     
     // FIX VELOCE v29: mostra messaggio SUBITO da display_totali (0.50), senza aspettare Stripe - non bloccare su fetch
     try{ if(window._mostraSuccessoStripe86){ window._mostraSuccessoStripe86(); return; } }catch(e){}
      window._bloccoAuto86l=true; try{ var _elA=document.getElementById('overlayAttendi86'); if(_elA){ _elA.style.display='flex'; var _tA=document.getElementById('attendiTitolo86'); if(_tA) _tA.textContent='Attendi un attimo...'; var _xA=document.getElementById('attendiTesto86'); if(_xA) _xA.textContent='Sto verificando il pagamento, non chiudere e non pagare di nuovo'; } }catch(e){} try{ localStorage.setItem('pagamentoFatto86','1'); if(window._sessionIdStripe86) localStorage.setItem('sessionIdStripe86', window._sessionIdStripe86); }catch(e){} try{ var _sid86 = window._sessionIdStripe86 || ""; if(_sid86){ var _url86 = (window.localStorage.getItem("stripe_url")||"").trim(); if(!_url86 || _url86.indexOf("vercel")===-1) _url86="/api/create-payment-intent"; var _rr86 = await fetch(_url86,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"session_total",sessionId:_sid86})}); var _dd86 = await _rr86.json(); try{ if(_dd86 && _dd86.metodo) window._metodoStripe86 = _dd86.metodo; if(_dd86 && _dd86.totale!=null){ window._totaleStripeVero86 = Number(_dd86.totale); } else if(_dd86 && _dd86.total!=null){ window._totaleStripeVero86 = Number(_dd86.total); } else if(_dd86 && _dd86.amount_total!=null){ window._totaleStripeVero86 = Number(_dd86.amount_total)/100; } else if(_dd86 && _dd86.session_total!=null){ window._totaleStripeVero86 = Number(_dd86.session_total); } }catch(e){} } }catch(e){} try{ window.chiudiCheckout86h(); }catch(e){} // PAGINA SUCCESSO v24
@@ -3042,7 +3053,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
 <!-- CONFERMA V4 PASSO1 SOLO CARRELLO -->
 (function(){
  try{
-  window._confermaVersione86="v32-passo19-grazie-html-pagina-a-parte";
+  window._confermaVersione86="v33-passo20-grazie-subito-e-salva-in-attesa";
   try{ console.log("[CONFERMA] v3 caricata"); }catch(e){}
   var KEY_CONF="conferma_completa_86";
   var KEY_RIT="display_ritiro_86";
