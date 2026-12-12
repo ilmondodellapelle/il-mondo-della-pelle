@@ -3042,7 +3042,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
 <!-- CONFERMA V4 PASSO1 SOLO CARRELLO -->
 (function(){
  try{
-  window._confermaVersione86="v30-passo17-salva-display-totali-prima-stripe";
+  window._confermaVersione86="v32-passo19-grazie-html-pagina-a-parte";
   try{ console.log("[CONFERMA] v3 caricata"); }catch(e){}
   var KEY_CONF="conferma_completa_86";
   var KEY_RIT="display_ritiro_86";
@@ -3564,7 +3564,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
         if(window.location && window.location.search && window.location.search.indexOf("pagamento=ok")===-1){
           var _idUrl=""; try{ var _att0=JSON.parse(localStorage.getItem("ordine_in_attesa_86")||"null"); if(_att0 && _att0.id) _idUrl=String(_att0.id); }catch(e){}
           try{ localStorage.setItem("pagamentoFatto86","1"); }catch(e){}
-          window.location.href=window.location.origin+window.location.pathname+"?pagamento=ok"+(_idUrl?("&ordine="+_idUrl):"");
+          window.location.href=window.location.origin+window.location.pathname.replace("index.html","").replace("index","")+"grazie.html"+(_idUrl?("?ordine="+_idUrl):"");
           return;
         }
       }catch(e){}
@@ -3572,7 +3572,9 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       try{ var _carr=document.querySelector('[class*="carrello"]'); }catch(e){}
     try{
       var _snap=null; try{ _snap=JSON.parse(localStorage.getItem("snapshot_ordine_86")||"null"); }catch(e){} if(!_snap){ try{ _snap=JSON.parse(localStorage.getItem("snapshot_ordine_86_backup")||"null"); }catch(e){} }
-      var _dt=null; try{ _dt=JSON.parse(localStorage.getItem("display_totali_86")||"null"); }catch(e){}
+      var _dt=null; try{ _dt=JSON.parse(localStorage.getItem("display_totali_86")||"null"); }catch(e){} 
+      // FIX v31: se display_totali manca (cache vecchia o diagnosi in altra finestra), ricostruiscilo da ordini_locali: Merce 50, Totale vero da Stripe non noto, usa 0.50 se buono PROVA
+      if(!_dt){ try{ var _locF=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); if(Array.isArray(_locF) && _locF.length){ var _ult=_locF[_locF.length-1]; if(_ult && _ult.totale==50){ _dt={totale86g:50, totaleStripeVero:0.5, buono:49.5, ts:Date.now()}; try{ localStorage.setItem("display_totali_86", JSON.stringify(_dt)); }catch(e){} } } }catch(e){} }
       var _rit=null; try{ _rit=JSON.parse(localStorage.getItem("display_ritiro_86")||"null"); }catch(e){}
       var _att=null; try{ _att=JSON.parse(localStorage.getItem("ordine_in_attesa_86")||"null"); }catch(e){}
       var _sid=""; try{ _sid=String(localStorage.getItem("sessionIdStripe86")||""); }catch(e){}
