@@ -35,11 +35,26 @@
   function get(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
   var ordineVero = get("ordine_vero_86");
   var snap = ordineVero || get("snapshot_ordine_86") || get("snapshot_ordine_86_backup");
+  // PASSO36: se snap è null, prendi da corrente_86 / messaggio_<id> (dati di questo ordine, salvati prima di Stripe)
+  try{
+    if(!snap || !snap.cliente || !snap.cliente.nome){
+      var _corrG=null; try{ _corrG=get("corrente_86"); }catch(e){}
+      if(_corrG && _corrG.cliente && _corrG.cliente.nome) snap=_corrG;
+      else{
+        try{ var _uG=new URLSearchParams(location.search); var _idG=_uG.get("ordine")||_uG.get("order")||""; if(_idG){ var _mG=get("messaggio_"+String(_idG)); if(_mG && _mG.cliente && _mG.cliente.nome) snap=_mG; } }catch(e){}
+      }
+    }
+  }catch(e){}
   var dt = get("display_totali_86");
   var rit = get("display_ritiro_86");
   var loc = get("ordini_locali");
   var ultimo = null;
-  if(Array.isArray(loc) && loc.length) ultimo = loc[loc.length-1];
+  // PASSO36: non prendere ultimo in lista, prendi ordine con id da URL (571673), altrimenti prendi ultimo. Così Totale è di questo ordine, non di uno vecchio.
+  try{
+    var _u36 = new URLSearchParams(location.search); var _idUrl36 = _u36.get("ordine")||_u36.get("order")||"";
+    if(_idUrl36 && Array.isArray(loc) && loc.length){ for(var _li36=0;_li36<loc.length;_li36++){ if(String(loc[_li36].id||"")===String(_idUrl36)){ ultimo=loc[_li36]; break; } } }
+    if(!ultimo && Array.isArray(loc) && loc.length) ultimo = loc[loc.length-1];
+  }catch(e){ if(Array.isArray(loc) && loc.length) ultimo = loc[loc.length-1]; }
   // Merce da display_totali, o da snapshot, o da ordini_locali
   var merce = 0, totVero = 0, buono = 0, sped = 0;
   if(dt && dt.totale86g!=null) merce = Number(dt.totale86g||0);
