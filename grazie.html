@@ -100,7 +100,49 @@
   }catch(e){}
 })();
 // Salvataggio Admin Firebase DOPO messaggio, in modo sicuro: se fallisce, messaggio resta
-setTimeout(function(){
+// Legge da Firebase per ID da URL, se c'è, e aggiorna messaggio con dati completi
+  try{
+    var _idUrl=""; try{ var _uu=new URLSearchParams(location.search); _idUrl=_uu.get("ordine")||""; }catch(e){}
+    if(_idUrl){
+      (function(){
+        var cfg={apiKey:"AIzaSyBabZpRL9LApSZpP9CubWDc98a-JZIdlcA",authDomain:"il-mondo-della-pelle.firebaseapp.com",projectId:"il-mondo-della-pelle",storageBucket:"il-mondo-della-pelle.firebasestorage.app",messagingSenderId:"1080937087626",appId:"1:1080937087626:web:3f7c9e5e6a3b8d2c1e0f"};
+        function ls(src,cb){ var s=document.createElement("script"); s.src=src; s.onload=cb; s.onerror=cb; document.head.appendChild(s); }
+        function fetchOrd(){
+          try{
+            if(!window.firebase) return;
+            if(!window.firebase.apps || window.firebase.apps.length===0) window.firebase.initializeApp(cfg);
+            var db=window.firebase.firestore();
+            db.collection("ordini").doc(String(_idUrl)).get().then(function(doc){
+              if(!doc.exists) return;
+              var o=doc.data(); if(!o) return;
+              // Se Firebase ha cliente completo e articoli veri, aggiorna messaggio
+              try{
+                if(o.cliente && o.cliente.email){
+                  document.getElementById("ordineSub").textContent="Ordine #"+String(o.id||_idUrl)+"  •  "+(o.metodoPagamento||o.metodo||"carta")+"  -  "+(o.cliente.email||"");
+                }
+                if(o.items && Array.isArray(o.items) && o.items.length){
+                  var ah="<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Articoli</div>";
+                  o.items.forEach(function(it){
+                    var nm=(it.product&&it.product.nome)?it.product.nome:(it.nome||it.name||"Prodotto");
+                    var qq=Number(it.qty||1); var pp=Number((it.product&&it.product.prezzo!=null)?it.product.prezzo:(it.prezzo||it.price||0));
+                    ah+="<div class='row'><span>"+nm+" ×"+qq+"</span><b>€ "+(pp*qq).toFixed(2).replace(".",",")+"</b></div>";
+                  });
+                  document.getElementById("articoli").innerHTML=ah;
+                }
+                if(o.merce) document.getElementById("merce").textContent="€ "+Number(o.merce).toFixed(2).replace(".",",");
+                if(o.buonoImporto!=null) document.getElementById("buono").textContent="- € "+Number(o.buonoImporto).toFixed(2).replace(".",",");
+                if(o.totale) document.getElementById("totale").textContent="€ "+Number(o.totale).toFixed(2).replace(".",",");
+                var tipo=o.tipoSpedizione||"ritiro"; var dr=o.dataRitiro||""; var fa=o.fasciaRitiro||"";
+                document.getElementById("ritiro").textContent=(tipo==="spedizione"?"Spedizione":"Ritiro in negozio")+(dr?"  •  "+dr:"")+(fa?"  •  "+fa:"");
+              }catch(e){}
+            }).catch(function(){});
+          }catch(e){}
+        }
+        if(window.firebase && window.firebase.firestore){ fetchOrd(); } else { ls("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js", function(){ ls("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js", fetchOrd); }); }
+      })();
+    }
+  }catch(e){}
+  setTimeout(function(){
   try{
     var snap2 = null; try{ snap2 = JSON.parse(localStorage.getItem("ordine_vero_86")||"null") || JSON.parse(localStorage.getItem("snapshot_ordine_86")||"null"); }catch(e){}
     var dt2 = null; try{ dt2 = JSON.parse(localStorage.getItem("display_totali_86")||"null"); }catch(e){}
