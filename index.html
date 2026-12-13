@@ -3687,32 +3687,49 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       addLine("Metodo:", metodoLabel(data.metodo), false);
       // Dati cliente e Spedizione tolti dal messaggio - restano solo in Admin
       // IBAN / Intestatario / Causale tolti - non si mostrano più
-      addSection("Articoli");
+      addSection("Dati cliente");
+      var _nomeC = String(((data.cliente && data.cliente.nome)||"") + " " + ((data.cliente && data.cliente.cognome)||"")).trim();
+      addLine("NOME E COGNOME:", _nomeC, false);
+      addLine("TELEFONO:", data.cliente && data.cliente.telefono, false);
+      addLine("E-MAIL:", data.cliente && data.cliente.email, false);
+      var _tipoMsg = String(data.tipo || data.tipoSpedizione || "").toLowerCase();
+      if(_tipoMsg==="spedizione"){
+        var _indMsg = String(((data.cliente && (data.cliente.indirizzo || data.cliente.via))||"") + " " + ((data.cliente && data.cliente.cap)||"") + " " + ((data.cliente && data.cliente.citta)||"")).trim();
+        addLine("INDIRIZZO:", _indMsg, false);
+      } else if(_tipoMsg==="ritiro"){
+        var _ritMsg = String(((data.dataR || data.dataRitiro)||"") + " " + ((data.fascia || data.fasciaRitiro)||"")).trim();
+        addLine("RITIRO:", _ritMsg, false);
+      }
+      addSection("Prodotto");
       if(data.items.length===0){
-        addText("Articoli: vedi dettaglio in Admin.", "#aaa");
+        addText("Prodotto: vedi dettaglio in Admin.", "#aaa");
       } else {
         for(var i=0;i<data.items.length;i++){
           var it=data.items[i];
+          var _prod = it.product || it;
+          var _art = String(it.art || _prod.art || it.id || _prod.id || "").trim();
+          var _nomeP = String(it.nome || _prod.nome || "");
+          var _coloreP = String(it.colore || _prod.colore || "");
+          var _tagliaP = String(it.taglia || _prod.taglia || "");
+          var _prezzoP = Number(it.prezzo || _prod.prezzo || 0);
+          var _qtyP = Number(it.qty || 1);
           var row=document.createElement("div");
           row.setAttribute("style","display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#fff;margin-top:6px;");
           var left=document.createElement("span");
           left.setAttribute("style","flex:1;line-height:1.4;");
-          var leftTxt=it.nome;
-          if(it.taglia) leftTxt+=" , Taglia " + it.taglia;
-          leftTxt+=" , " + it.qty + " pezzi";
+          var leftTxt="";
+          if(_art) leftTxt+="Art. " + _art + " - ";
+          leftTxt+=_nomeP;
+          if(_coloreP) leftTxt+=" - " + _coloreP;
+          if(_tagliaP) leftTxt+=" - Taglia " + _tagliaP;
           left.textContent=leftTxt;
           var right=document.createElement("span");
           right.setAttribute("style","font-weight:700;white-space:nowrap;");
-          right.textContent=fmt(it.prezzo*it.qty);
+          right.textContent=fmt(_prezzoP*_qtyP);
           row.appendChild(left); row.appendChild(right);
           box.appendChild(row);
         }
       }
-      addSection("Riepilogo");
-      addLine("Merce:", fmt(data.merce), false);
-      if(data.buono>0) addLine("Buono" + (data.buonoCodice?(" " + data.buonoCodice):"") + ":", "- " + fmt(data.buono), false);
-      if(data.spedizione>0) addLine("Spedizione:", "+ " + fmt(data.spedizione), false);
-      addLine("Totale pagato:", fmt((data.merce - data.buono + data.spedizione)), true);
       var emailDiv=document.createElement("div");
       emailDiv.setAttribute("style","font-size:13px;color:#aaa;margin-top:16px;line-height:1.6;");
       emailDiv.textContent="A breve ricever\u00e0 una e-mail con la ricevuta di pagamento";

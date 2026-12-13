@@ -19,12 +19,9 @@
 <div class="box" id="box">
   <h1>PAGAMENTO EFFETTUATO</h1>
   <div class="sub" id="ordineSub">Ordine</div>
-  <div id="articoli"></div>
-  <div class="row"><span>Merce:</span><b id="merce">€ 0,00</b></div>
-  <div class="row"><span>Buono:</span><b id="buono">- € 0,00</b></div>
-  <div class="row" id="rowSped"><span>Spedizione:</span><b id="sped">€ 0,00</b></div>
-  <div class="row tot"><span>Totale pagato:</span><b id="totale">€ 0,00</b></div>
-  <div class="small" id="ritiro"></div>
+  <div id="datiCliente"></div>
+  <div id="prodotto"></div>
+  
   <div class="small">A breve riceverà una e-mail con la ricevuta di pagamento</div>
   <div class="grazie">GRAZIE PER AVER ACQUISTATO SU IL MONDO DELLA PELLE</div>
   <button class="btn" onclick="window.location.href='index.html'">TORNA AL NEGOZIO</button>
@@ -66,28 +63,48 @@
   if(snap && snap.metodo) metodo = snap.metodo;
   // Mostra
   document.getElementById("ordineSub").textContent = "Ordine #" + (id||"") + "  •  " + metodo + (email ? "  -  " + email : "");
-  document.getElementById("merce").textContent = fmt(merce);
-  document.getElementById("buono").textContent = "- " + fmt(buono);
-  document.getElementById("sped").textContent = fmt(sped);
-  document.getElementById("totale").textContent = fmt(totVero>0?totVero:merce);
-  var artHtml = "";
-  var items = (snap && Array.isArray(snap.items) && snap.items.length) ? snap.items : [];
-  if(items.length){
-    artHtml = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Articoli</div>";
-    items.forEach(function(it){
-      var nome = it.nome || it.name || "Prodotto";
-      var q = it.qty || it.quantita || 1;
-      var pr = Number(it.prezzo || it.price || 0);
-      artHtml += "<div class='row'><span>"+nome+" ×"+q+"</span><b>"+fmt(pr*q)+"</b></div>";
+  // NUOVO MESSAGGIO: NOME, TELEFONO, EMAIL, INDIRIZZO/RITIRO, PRODOTTO con Art. dinamico, senza foto, senza Merce/Buono/Totale
+  var _cli = (snap && snap.cliente) ? snap.cliente : {};
+  var _nomeC = String(((_cli.nome||"") + " " + (_cli.cognome||"")).trim());
+  var _telC = String(_cli.telefono||"");
+  var _emailC = String(_cli.email||email||"");
+  var _tipoG = String((rit && rit.tipo) ? rit.tipo : (snap && snap.tipoSpedizione ? snap.tipoSpedizione : "")).toLowerCase();
+  var _indG = String(((_cli.indirizzo || _cli.via)||"") + " " + (_cli.cap||"") + " " + (_cli.citta||"")).trim();
+  var _dataRG = String((rit && rit.data) ? rit.data : (snap && snap.dataRitiro ? snap.dataRitiro : ""));
+  var _fasciaG = String((rit && rit.fascia) ? rit.fascia : (snap && snap.fasciaRitiro ? snap.fasciaRitiro : ""));
+  var _htmlCli = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Dati cliente</div>";
+  if(_nomeC) _htmlCli += "<div class='row'><span>NOME E COGNOME:</span><b>"+_nomeC+"</b></div>";
+  if(_telC) _htmlCli += "<div class='row'><span>TELEFONO:</span><b>"+_telC+"</b></div>";
+  if(_emailC) _htmlCli += "<div class='row'><span>E-MAIL:</span><b>"+_emailC+"</b></div>";
+  if(_tipoG==="spedizione" && _indG) _htmlCli += "<div class='row'><span>INDIRIZZO:</span><b>"+_indG+"</b></div>";
+  if(_tipoG==="ritiro" && (_dataRG || _fasciaG)) _htmlCli += "<div class='row'><span>RITIRO:</span><b>"+(_dataRG + " " + _fasciaG).trim()+"</b></div>";
+  document.getElementById("datiCliente").innerHTML = _htmlCli;
+  var _itemsG = (snap && Array.isArray(snap.items) && snap.items.length) ? snap.items : [];
+  var _htmlProd = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Prodotto</div>";
+  if(_itemsG.length){
+    _itemsG.forEach(function(it){
+      var _p = it.product || it;
+      var _art = String(it.art || _p.art || it.id || _p.id || "").trim();
+      var _nomeP = String(it.nome || _p.nome || it.name || "Prodotto");
+      var _colP = String(it.colore || _p.colore || "");
+      var _tagP = String(it.taglia || _p.taglia || "");
+      var _prP = Number(it.prezzo || _p.prezzo || it.price || 0);
+      var _qP = Number(it.qty || it.quantita || 1);
+      var _left = "";
+      if(_art) _left += "Art. " + _art + " - ";
+      _left += _nomeP;
+      if(_colP) _left += " - " + _colP;
+      if(_tagP) _left += " - Taglia " + _tagP;
+      _htmlProd += "<div class='row'><span>"+_left+"</span><b>"+fmt(_prP*_qP)+"</b></div>";
     });
   } else if(merce>0){
-    artHtml = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Articoli</div><div class='row'><span>Prodotto ×1</span><b>"+fmt(merce)+"</b></div>";
+    _htmlProd += "<div class='row'><span>Prodotto</span><b>"+fmt(merce)+"</b></div>";
   }
-  document.getElementById("articoli").innerHTML = artHtml;
+  document.getElementById("prodotto").innerHTML = _htmlProd;
   var tipo = (rit && rit.tipo) ? String(rit.tipo) : (snap && snap.tipoSpedizione ? String(snap.tipoSpedizione) : "ritiro");
   var dataR = (rit && rit.data) ? String(rit.data) : (snap && snap.dataRitiro ? String(snap.dataRitiro) : "");
   var fascia = (rit && rit.fascia) ? String(rit.fascia) : (snap && snap.fasciaRitiro ? String(snap.fasciaRitiro) : "");
-  document.getElementById("ritiro").textContent = (tipo==="spedizione" ? "Spedizione" : "Ritiro in negozio") + (dataR ? "  •  " + dataR : "") + (fascia ? "  •  " + fascia : "");
+  
   // Salva in Admin come Nuovo, se non c'è già
   try{
     var loc2 = get("ordini_locali") || [];
@@ -133,8 +150,7 @@
                 if(o.buonoImporto!=null) document.getElementById("buono").textContent="- € "+Number(o.buonoImporto).toFixed(2).replace(".",",");
                 if(o.totale) document.getElementById("totale").textContent="€ "+Number(o.totale).toFixed(2).replace(".",",");
                 var tipo=o.tipoSpedizione||"ritiro"; var dr=o.dataRitiro||""; var fa=o.fasciaRitiro||"";
-                document.getElementById("ritiro").textContent=(tipo==="spedizione"?"Spedizione":"Ritiro in negozio")+(dr?"  •  "+dr:"")+(fa?"  •  "+fa:"");
-              }catch(e){}
+                }catch(e){}
             }).catch(function(){});
           }catch(e){}
         }
