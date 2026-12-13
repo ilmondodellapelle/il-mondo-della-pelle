@@ -21,7 +21,7 @@
   <div class="sub" id="ordineSub">Ordine</div>
   <div id="datiCliente"></div>
   <div id="prodotto"></div>
-  
+  <div class="small" id="ritiro"></div>
   <div class="small">A breve riceverà una e-mail con la ricevuta di pagamento</div>
   <div class="grazie">GRAZIE PER AVER ACQUISTATO SU IL MONDO DELLA PELLE</div>
   <button class="btn" onclick="window.location.href='index.html'">TORNA AL NEGOZIO</button>
@@ -104,7 +104,7 @@
   var tipo = (rit && rit.tipo) ? String(rit.tipo) : (snap && snap.tipoSpedizione ? String(snap.tipoSpedizione) : "ritiro");
   var dataR = (rit && rit.data) ? String(rit.data) : (snap && snap.dataRitiro ? String(snap.dataRitiro) : "");
   var fascia = (rit && rit.fascia) ? String(rit.fascia) : (snap && snap.fasciaRitiro ? String(snap.fasciaRitiro) : "");
-  
+  document.getElementById("ritiro").textContent = (tipo==="spedizione" ? "Spedizione" : "Ritiro in negozio") + (dataR ? "  •  " + dataR : "") + (fascia ? "  •  " + fascia : "");
   // Salva in Admin come Nuovo, se non c'è già
   try{
     var loc2 = get("ordini_locali") || [];
@@ -150,7 +150,8 @@
                 if(o.buonoImporto!=null) document.getElementById("buono").textContent="- € "+Number(o.buonoImporto).toFixed(2).replace(".",",");
                 if(o.totale) document.getElementById("totale").textContent="€ "+Number(o.totale).toFixed(2).replace(".",",");
                 var tipo=o.tipoSpedizione||"ritiro"; var dr=o.dataRitiro||""; var fa=o.fasciaRitiro||"";
-                }catch(e){}
+                document.getElementById("ritiro").textContent=(tipo==="spedizione"?"Spedizione":"Ritiro in negozio")+(dr?"  •  "+dr:"")+(fa?"  •  "+fa:"");
+              }catch(e){}
             }).catch(function(){});
           }catch(e){}
         }

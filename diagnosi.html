@@ -1,47 +1,106 @@
 <!DOCTYPE html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Diagnosi Nuova - Messaggio Nuovo</title><style>body{margin:0;font-family:Arial,sans-serif;background:#fff;color:#000;padding:16px}h1{font-size:18px;margin:0 0 8px}p{font-size:13px;color:#444;line-height:1.5}pre{white-space:pre-wrap;word-break:break-word;background:#f4f4f4;padding:12px;border:1px solid #ddd;font-size:12px;line-height:1.5;min-height:200px}button{width:100%;padding:14px;margin-top:10px;border:none;font-weight:900;cursor:pointer;font-size:14px}.btn-copy{background:#000;color:#fff}.btn-refresh{background:#E30613;color:#fff}</style></head><body>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnosi Nuova</title>
+<style>
+body{margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;padding:20px}
+.box{max-width:620px;margin:auto;background:#111;border:1px solid #333;border-radius:12px;padding:24px}
+h1{font-size:18px}
+.btn{width:100%;height:48px;background:#E30613;color:#fff;border:none;font-weight:900;letter-spacing:.1em;font-size:13px;cursor:pointer;border-radius:8px;margin:12px 0}
+pre{white-space:pre-wrap;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#fff}
+.small{color:#aaa;font-size:12px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="box">
 <h1>DIAGNOSI NUOVA - MESSAGGIO NUOVO</h1>
-<p>Apri questa pagina sullo stesso telefono e stesso browser dove hai fatto il pagamento. Qui vedi cosa è rimasto salvato dopo l'ultimo ordine. Premi COPIA DIAGNOSI e incollala in chat.</p>
-<pre id="out">Caricamento...</pre>
-<button class="btn-copy" id="copyBtn">COPIA DIAGNOSI PER META AI</button>
-<button class="btn-refresh" onclick="location.reload()">AGGIORNA</button>
+<button class="btn" id="btnCopia" onclick="copiaDiagnosi()">COPIA DIAGNOSI</button>
+<div class="small" id="msg"></div>
+<pre id="out">Caricamento diagnosi...</pre>
+</div>
 <script>
-function safe(v){ try{ return JSON.parse(v); }catch(e){ return v; } }
-function build(){
-  var out=[];
-  out.push("DIAGNOSI NUOVA - MESSAGGIO NUOVO - "+new Date().toLocaleString());
+function copiaDiagnosi(){
+  var t=document.getElementById("out").textContent||"";
   try{
-    var snap=safe(localStorage.getItem("snapshot_ordine_86")||"null");
-    out.push("SNAPSHOT_ORDINE_86: "+String(localStorage.getItem("snapshot_ordine_86")||"null").slice(0,3000));
-    if(snap && snap.cliente){
-      out.push("SNAPSHOT CLIENTE: nome="+(snap.cliente.nome||"")+" cognome="+(snap.cliente.cognome||"")+" telefono="+(snap.cliente.telefono||"")+" email="+(snap.cliente.email||"")+" indirizzo="+(snap.cliente.indirizzo||snap.cliente.via||"")+" cap="+(snap.cliente.cap||"")+" citta="+(snap.cliente.citta||""));
-      out.push("SNAPSHOT TIPO: tipoSpedizione="+(snap.tipoSpedizione||"")+" dataRitiro="+(snap.dataRitiro||"")+" fasciaRitiro="+(snap.fasciaRitiro||""));
-    } else { out.push("SNAPSHOT CLIENTE: nessuno"); }
-    if(snap && Array.isArray(snap.items) && snap.items.length){
-      snap.items.forEach(function(it,i){
-        var p=it.product||it;
-        out.push("SNAPSHOT PRODOTTO "+i+": art="+(it.art||p.art||it.id||p.id||"")+" nome="+(it.nome||p.nome||"")+" colore="+(it.colore||p.colore||"")+" taglia="+(it.taglia||p.taglia||"")+" prezzo="+(it.prezzo||p.prezzo||"")+" qty="+(it.qty||1));
-      });
-    } else { out.push("SNAPSHOT PRODOTTO: nessuno"); }
-  }catch(e){ out.push("SNAPSHOT ERRORE "+e.message); }
-  try{
-    var loc=safe(localStorage.getItem("ordini_locali")||"[]");
-    out.push("ORDINI_LOCALI: "+String(localStorage.getItem("ordini_locali")||"[]").slice(0,3000));
-    if(Array.isArray(loc)&&loc.length){
-      var o=loc[loc.length-1];
-      out.push("ULTIMO ORDINE VUOTO?: id="+(o.id||"")+" cliente=" + JSON.stringify(o.cliente||{}).slice(0,500) + " items=" + JSON.stringify(o.items||[]).slice(0,800));
-    }
-  }catch(e){ out.push("ORDINI ERRORE "+e.message); }
-  try{ out.push("DISPLAY_TOTALI_86: "+String(localStorage.getItem("display_totali_86")||"null").slice(0,1000)); }catch(e){}
-  try{ out.push("ORDINE_VERO_ULTIMO: "+String(localStorage.getItem("ordine_vero_ultimo_86")||"null").slice(0,500)); }catch(e){}
-  try{ out.push("WINDOW_ORDERID: "+(window._orderId86||"")); }catch(e){}
-  out.push("");
-  out.push("DIAGNOSI MESSAGGIO NUOVO:");
-  out.push("Se SNAPSHOT ha nome e prodotto vero, ma ORDINI_LOCALI ultimo ha solo email e Prodotto generico, allora messaggio legge ordine vuoto, non snapshot. Manca Nome, Telefono, Indirizzo, Art., Nome prodotto, Taglia.");
-  out.push("Fix: in showOverlay / grazie.html, se snapshot.cliente.nome c'è, usa snapshot.cliente, anche se ordine vuoto ha email. Se snapshot.items[0].nome != Prodotto, usa snapshot.items.");
-  document.getElementById("out").textContent=out.join("\n");
-  return out.join("\n");
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){ document.getElementById("msg").textContent="Copiato! Ora incollalo qui in chat."; }).catch(function(){ fallbackCopia(t); });
+    } else { fallbackCopia(t); }
+  }catch(e){ fallbackCopia(t); }
 }
-var txt=build();
-document.getElementById("copyBtn").onclick=function(){ try{ navigator.clipboard.writeText(txt).then(function(){ this.textContent="COPIATO"; }.bind(this)); }catch(e){ var ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); this.textContent="COPIATO"; } };
-</script></body></html>
+function fallbackCopia(t){
+  try{
+    var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+    document.getElementById("msg").textContent="Copiato! Ora incollalo qui in chat.";
+  }catch(e){ document.getElementById("msg").textContent="Non sono riuscito a copiare. Seleziona il testo sotto e copia a mano."; }
+}
+(function(){
+  var out=[];
+  function get(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
+  var snap=get("ordine_vero_86")||get("snapshot_ordine_86")||get("snapshot_ordine_86_backup");
+  var dt=get("display_totali_86");
+  var loc=get("ordini_locali");
+  out.push("DOVE STA L'ERRORE:");
+  out.push("File: index.html + grazie.html");
+  out.push("Punto: messaggio dopo pagamento, non in _ordAttesa apertura Carta");
+  out.push("");
+  out.push("SNAPSHOT_ORDINE_86: "+(snap?JSON.stringify(snap).slice(0,800):"null"));
+  out.push("DISPLAY_TOTALI_86: "+(dt?JSON.stringify(dt).slice(0,400):"null"));
+  out.push("ORDINI_LOCALI: "+(loc?JSON.stringify(loc).slice(0,1200):"null"));
+  out.push("");
+  out.push("SINTOMO:");
+  out.push("Messaggio Ordine #510301, carta: Dati cliente solo E-MAIL, mancano NOME E COGNOME, TELEFONO, INDIRIZZO o RITIRO. Prodotto solo Prodotto 50,00, mancano Art. dinamico, STIVALE COWGIRL, Marrone, Taglia 36/37.");
+  out.push("");
+  out.push("CAUSA:");
+  out.push("1. PAGA salva snapshot vero con cliente pieno e prodotto vero");
+  out.push("2. Google Pay crea ordine vuoto con solo email e Prodotto generico");
+  out.push("3. Messaggio legge ordine vuoto, non snapshot");
+  out.push("4. Ordine vuoto ha email, quindi codice pensa cliente c'è, non prende snapshot");
+  out.push("5. Ordine vuoto ha Prodotto, quindi codice pensa prodotto c'è, non prende snapshot");
+  out.push("6. Totale non c'entra più, Totale non c'è nel messaggio nuovo");
+  out.push("");
+  out.push("FIX NEL CODICE, solo nel messaggio, dopo pagamento, mai in apertura Carta:");
+  out.push("- Se snapshot.cliente.nome c'è, usa snapshot.cliente, anche se ordine vuoto ha email");
+  out.push("- Se snapshot.items[0].nome != Prodotto e ha Art., usa snapshot.items, anche se ordine vuoto ha Prodotto");
+  out.push("- Prodotto: Art. + snapshot.items[0].art dinamico, lettera o numeri o numeri e lettere, mai fisso 1, + Nome + Colore + Taglia + Prezzo, senza foto");
+  out.push("- INDIRIZZO se tipoSpedizione = spedizione, RITIRO se = ritiro, mai fisso Ritiro in negozio");
+  out.push("- Apertura Carta: lascia _ordAttesa con oid identica a Passo28, non toccare");
+  document.getElementById("out").textContent=out.join("\n");
+  // LETTURA FIREBASE in diagnosi
+  try{
+    var ids=[];
+    try{ var locD=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); locD.forEach(function(o){ if(o && o.id) ids.push(String(o.id)); }); }catch(e){}
+    try{ var uu=new URLSearchParams(location.search); var idU=uu.get("ordine")||""; if(idU && ids.indexOf(idU)===-1) ids.push(idU); }catch(e){}
+    if(ids.length){
+      var cfg={apiKey:"AIzaSyBabZpRL9LApSZpP9CubWDc98a-JZIdlcA",authDomain:"il-mondo-della-pelle.firebaseapp.com",projectId:"il-mondo-della-pelle",storageBucket:"il-mondo-della-pelle.firebasestorage.app",messagingSenderId:"1080937087626",appId:"1:1080937087626:web:3f7c9e5e6a3b8d2c1e0f"};
+      function ls(src,cb){ var s=document.createElement("script"); s.src=src; s.onload=cb; s.onerror=cb; document.head.appendChild(s); }
+      function fetchD(){
+        try{
+          if(!window.firebase) return;
+          if(!window.firebase.apps || window.firebase.apps.length===0) window.firebase.initializeApp(cfg);
+          var db=window.firebase.firestore();
+          var done=0;
+          ids.forEach(function(id){
+            db.collection("ordini").doc(String(id)).get().then(function(doc){
+              var line="FIREBASE ordini/"+id+": ";
+              if(!doc.exists){ line+="non esiste"; }
+              else { var o=doc.data(); if(!o){ line+="vuoto"; } else { line+="cliente nome="+(o.cliente&&o.cliente.nome||"")+" cognome="+(o.cliente&&o.cliente.cognome||"")+" telefono="+(o.cliente&&o.cliente.telefono||"")+" email="+(o.cliente&&o.cliente.email||"")+" indirizzo="+(o.cliente&&(o.cliente.indirizzo||o.cliente.via)||"")+" tipo="+(o.tipoSpedizione||"")+" items="+(Array.isArray(o.items)?o.items.map(function(it){ var p=it.product||it; return "Art."+(it.art||p.art||it.id||p.id||"")+" "+(it.nome||p.nome||"")+" "+(it.taglia||p.taglia||"")+" "+(it.prezzo||p.prezzo||""); }).join(" | "):"nessuno"); } }
+              out.push(line);
+              done++;
+              if(done>=ids.length){
+                out.push("");
+                out.push("CONCLUSIONE: se FIREBASE ha cliente pieno e prodotto vero, ma SNAPSHOT è null e ORDINI_LOCALI ha solo email e Prodotto generico, allora Grazie deve leggere da Firebase, non da snapshot. Fix: grazie.html legge ordini/<id> da Firebase con id da URL o da in_attesa_stripe.");
+                document.getElementById("out").textContent=out.join("\n");
+              }
+            }).catch(function(){ done++; });
+          });
+        }catch(e){}
+      }
+      if(window.firebase && window.firebase.firestore){ fetchD(); } else { ls("https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js", function(){ ls("https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js", fetchD); }); }
+    }
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
