@@ -1,101 +1,27 @@
 <!DOCTYPE html>
-<html lang="it">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Diagnosi Nuova</title>
-<style>
-body{margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;padding:20px}
-.box{max-width:620px;margin:auto;background:#111;border:1px solid #333;border-radius:12px;padding:24px}
-h1{font-size:18px}
-.btn{width:100%;height:48px;background:#E30613;color:#fff;border:none;font-weight:900;letter-spacing:.1em;font-size:13px;cursor:pointer;border-radius:8px;margin:12px 0}
-pre{white-space:pre-wrap;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#fff}
-.small{color:#aaa;font-size:12px;line-height:1.6}
-</style>
-</head>
-<body>
-<div class="box">
-<h1>DIAGNOSI NUOVA - MESSAGGIO NUOVO</h1>
-<button class="btn" id="btnCopia" onclick="copiaDiagnosi()">COPIA DIAGNOSI</button>
-<div class="small" id="msg"></div>
-<pre id="out">Caricamento diagnosi...</pre>
-</div>
-<script>
-function copiaDiagnosi(){
-  var t=document.getElementById("out").textContent||"";
-  try{
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(t).then(function(){ document.getElementById("msg").textContent="Copiato! Ora incollalo qui in chat."; }).catch(function(){ fallbackCopia(t); });
-    } else { fallbackCopia(t); }
-  }catch(e){ fallbackCopia(t); }
-}
-function fallbackCopia(t){
-  try{
-    var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
-    document.getElementById("msg").textContent="Copiato! Ora incollalo qui in chat.";
-  }catch(e){ document.getElementById("msg").textContent="Non sono riuscito a copiare. Seleziona il testo sotto e copia a mano."; }
-}
-(function(){
-  var out=[];
-  function get(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
-  var snap=get("ordine_vero_86")||get("snapshot_ordine_86")||get("snapshot_ordine_86_backup");
-  var dt=get("display_totali_86");
-  var loc=get("ordini_locali");
-  out.push("DOVE STA L'ERRORE:");
-  out.push("File: index.html + grazie.html");
-  out.push("Punto: messaggio dopo pagamento, non in _ordAttesa apertura Carta");
-  out.push("");
-  out.push("SNAPSHOT_ORDINE_86: "+(snap?JSON.stringify(snap).slice(0,800):"null"));
-  out.push("DISPLAY_TOTALI_86: "+(dt?JSON.stringify(dt).slice(0,400):"null"));
-  out.push("ORDINI_LOCALI: "+(loc?JSON.stringify(loc).slice(0,1200):"null"));
-  out.push("");
-  out.push("SINTOMO:");
-  out.push("Messaggio Ordine #510301, carta: Dati cliente solo E-MAIL, mancano NOME E COGNOME, TELEFONO, INDIRIZZO o RITIRO. Prodotto solo Prodotto 50,00, mancano Art. dinamico, STIVALE COWGIRL, Marrone, Taglia 36/37.");
-  out.push("");
-  out.push("CAUSA:");
-  out.push("1. PAGA salva snapshot vero con cliente pieno e prodotto vero");
-  out.push("2. Google Pay crea ordine vuoto con solo email e Prodotto generico");
-  out.push("3. Messaggio legge ordine vuoto, non snapshot");
-  out.push("4. Ordine vuoto ha email, quindi codice pensa cliente c'è, non prende snapshot");
-  out.push("5. Ordine vuoto ha Prodotto, quindi codice pensa prodotto c'è, non prende snapshot");
-  out.push("6. Totale non c'entra più, Totale non c'è nel messaggio nuovo");
-  out.push("");
-  out.push("FIX NEL CODICE, solo nel messaggio, dopo pagamento, mai in apertura Carta:");
-  out.push("- Se snapshot.cliente.nome c'è, usa snapshot.cliente, anche se ordine vuoto ha email");
-  out.push("- Se snapshot.items[0].nome != Prodotto e ha Art., usa snapshot.items, anche se ordine vuoto ha Prodotto");
-  out.push("- Prodotto: Art. + snapshot.items[0].art dinamico, lettera o numeri o numeri e lettere, mai fisso 1, + Nome + Colore + Taglia + Prezzo, senza foto");
-  out.push("- INDIRIZZO se tipoSpedizione = spedizione, RITIRO se = ritiro, mai fisso Ritiro in negozio");
-  out.push("- Apertura Carta: lascia _ordAttesa con oid identica a Passo28, non toccare");
-  try{ var _att2=get("ordine_in_attesa_86"); out.push("ORDINE_IN_ATTESA_86: "+(_att2?JSON.stringify(_att2).slice(0,800):"null")); }catch(e){} document.getElementById("out").textContent=out.join("\n");
-  // LETTURA FIREBASE in diagnosi
-  try{
-    var ids=[];
-    try{ var locD=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); locD.forEach(function(o){ if(o && o.id) ids.push(String(o.id)); }); }catch(e){}
-    try{ var uu=new URLSearchParams(location.search); var idU=uu.get("ordine")||""; if(idU && ids.indexOf(idU)===-1) ids.push(idU); }catch(e){}
-    if(ids.length){
-      var cfg={apiKey:"AIzaSyBabZpRL9LApSZpP9CubWDc98a-JZIdlcA",authDomain:"il-mondo-della-pelle.firebaseapp.com",projectId:"il-mondo-della-pelle",storageBucket:"il-mondo-della-pelle.firebasestorage.app",messagingSenderId:"1080937087626",appId:"1:1080937087626:web:3f7c9e5e6a3b8d2c1e0f"};
-      function ls(src,cb){ var s=document.createElement("script"); s.src=src; s.onload=cb; s.onerror=cb; document.head.appendChild(s); }
-      function fetchD(){
-        try{
-          if(!window.firebase) return;
-          if(!window.firebase.apps || window.firebase.apps.length===0) window.firebase.initializeApp(cfg);
-          var db=window.firebase.firestore();
-          db.collection("ordini").orderBy("data","desc").limit(10).get().then(function(qs){
-            qs.forEach(function(doc){
-              var o=doc.data(); var line="FIREBASE ordini/"+doc.id+": ";
-              if(!o){ line+="vuoto"; } else { line+="cliente nome="+(o.cliente&&o.cliente.nome||"")+" cognome="+(o.cliente&&o.cliente.cognome||"")+" telefono="+(o.cliente&&o.cliente.telefono||"")+" email="+(o.cliente&&o.cliente.email||"")+" indirizzo="+(o.cliente&&(o.cliente.indirizzo||o.cliente.via)||"")+" tipo="+(o.tipoSpedizione||"")+" items="+(Array.isArray(o.items)?o.items.map(function(it){ var pp=it.product||it; return "Art."+(it.art||pp.art||it.id||pp.id||"")+" "+(it.nome||pp.nome||"")+" "+(it.taglia||pp.taglia||"")+" "+(it.prezzo||pp.prezzo||""); }).join(" | "):"nessuno"); }
-              out.push(line);
-            });
-            out.push("");
-            out.push("CONCLUSIONE: se tra gli ultimi 10 FIREBASE c'e un ordine con cliente pieno e prodotto vero, anche se 211507 e vuoto, allora Passo28 ha salvato bene e Grazie deve leggere quell'id pieno, non 211507. Se tutti sono vuoti, allora PAGA non ha salvato.");
-            document.getElementById("out").textContent=out.join("\n");
-          }).catch(function(e){ out.push("FIREBASE errore: "+e); document.getElementById("out").textContent=out.join("\n"); });
-        }catch(e){}
-      }
-      if(window.firebase && window.firebase.firestore){ fetchD(); } else { ls("https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js", function(){ ls("https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js", fetchD); }); }
-    }
-  }catch(e){}
-})();
-</script>
-</body>
-</html>
+<html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Diagnosi Nuova - Messaggio Nuovo</title><style>body{margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;padding:20px}.box{max-width:620px;margin:auto;background:#111;border:1px solid #333;border-radius:12px;padding:24px}h1{font-size:18px}pre{white-space:pre-wrap;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#fff}</style></head><body><div class="box"><h1>DIAGNOSI NUOVA - MESSAGGIO NUOVO - ORDINE VUOTO VINCE</h1><pre>
+DOVE STA L'ERRORE:
+File: index.html + grazie.html
+Punto: showOverlay / buildData in messaggio, dopo pagamento
+Non in _ordAttesa apertura Carta
+
+SINTOMO:
+Messaggio Ordine #510301, carta:
+- Dati cliente: solo E-MAIL, mancano NOME E COGNOME, TELEFONO, INDIRIZZO o RITIRO
+- Prodotto: solo Prodotto 50,00, mancano Art. 1, STIVALE COWGIRL, Marrone, Taglia 36/37
+
+CAUSA:
+1. PAGA salva snapshot vero in snapshot_ordine_86 con cliente pieno e prodotto vero
+2. Google Pay crea ordine vuoto in ordini_locali con solo email e Prodotto generico
+3. Messaggio legge ordine vuoto, non snapshot
+4. Ordine vuoto ha email, quindi codice pensa "cliente c'è", non prende snapshot
+5. Ordine vuoto ha Prodotto, quindi codice pensa "prodotto c'è", non prende snapshot
+6. Totale non c'entra più, Totale non c'è nel messaggio nuovo
+
+FIX NEL CODICE, solo nel messaggio, dopo il pagamento, mai in apertura Carta:
+- In showOverlay / grazie.html: se snapshot_ordine_86.cliente.nome c'è, usa snapshot.cliente, anche se ordine vuoto ha email
+- Se snapshot.items[0].nome != "Prodotto" e ha Art., usa snapshot.items, anche se ordine vuoto ha Prodotto
+- Prodotto: Art. + snapshot.items[0].art dinamico, lettera o numeri o numeri e lettere, mai fisso 1, + Nome + Colore + Taglia + Prezzo, senza foto
+- INDIRIZZO se tipoSpedizione = spedizione, RITIRO se = ritiro, mai fisso "Ritiro in negozio"
+- Apertura Carta: lascia _ordAttesa con oid identica a Passo28, non toccare
+</pre></div></body></html>
