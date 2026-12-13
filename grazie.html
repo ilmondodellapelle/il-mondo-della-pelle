@@ -35,12 +35,6 @@
   function get(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
   var ordineVero = get("ordine_vero_86");
   var snap = ordineVero || get("snapshot_ordine_86") || get("snapshot_ordine_86_backup");
-  // FIX TUTTO: Grazie permissivo come Passo28 - se ancora vuoto, prova ultimo_cliente e ultimo ordini_locali, mostra anche con email sola
-  try{ if(!snap || !snap.cliente || (!snap.cliente.nome && !snap.cliente.email)){ var _ucG=get("ultimo_cliente_86"); if(_ucG && (_ucG.nome || _ucG.email)){ snap=snap||{}; snap.cliente=_ucG; } } }catch(e){}
-  try{ if(!snap || !snap.cliente || (!snap.cliente.nome && !snap.cliente.email)){ var _locG=get("ordini_locali"); if(Array.isArray(_locG) && _locG.length>0){ var _lastG=_locG[_locG.length-1]; if(_lastG && _lastG.cliente && (_lastG.cliente.nome || _lastG.cliente.email)) snap=_lastG; } } }catch(e){}
-  // FIX DIAGNOSI PERFETTA: Grazie legge 1) ordine_vero_<id> 2) snapshot 3) display_totali, mai vuoto
-  try{ if(!snap || !snap.cliente || !snap.cliente.nome){ var _s2=get("snapshot_ordine_86"); if(_s2 && _s2.cliente && _s2.cliente.nome) snap=_s2; } }catch(e){}
-  try{ var _uD=new URLSearchParams(location.search); var _idD=_uD.get("ordine")||_uD.get("order")||""; if(_idD){ var _vD=get("ordine_vero_"+String(_idD)); if(_vD && _vD.cliente && _vD.cliente.nome) snap=_vD; } }catch(e){}
   var dt = get("display_totali_86");
   var rit = get("display_ritiro_86");
   var loc = get("ordini_locali");
