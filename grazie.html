@@ -35,6 +35,9 @@
   function get(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
   var ordineVero = get("ordine_vero_86");
   var snap = ordineVero || get("snapshot_ordine_86") || get("snapshot_ordine_86_backup");
+  // FIX DIAGNOSI PERFETTA: Grazie legge 1) ordine_vero_<id> 2) snapshot 3) display_totali, mai vuoto
+  try{ if(!snap || !snap.cliente || !snap.cliente.nome){ var _s2=get("snapshot_ordine_86"); if(_s2 && _s2.cliente && _s2.cliente.nome) snap=_s2; } }catch(e){}
+  try{ var _uD=new URLSearchParams(location.search); var _idD=_uD.get("ordine")||_uD.get("order")||""; if(_idD){ var _vD=get("ordine_vero_"+String(_idD)); if(_vD && _vD.cliente && _vD.cliente.nome) snap=_vD; } }catch(e){}
   var dt = get("display_totali_86");
   var rit = get("display_ritiro_86");
   var loc = get("ordini_locali");
