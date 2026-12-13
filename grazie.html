@@ -35,6 +35,14 @@
   function get(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
   var ordineVero = get("ordine_vero_86");
   var snap = ordineVero || get("snapshot_ordine_86") || get("snapshot_ordine_86_backup");
+  // PASSO38 PEZZO 3: Grazie legge da ordine_vero_<id> prima di tutto, con id da indirizzo. Stessa chiave di PAGA.
+  try{
+    var _u38=new URLSearchParams(location.search); var _id38=_u38.get("ordine")||_u38.get("order")||"";
+    if(_id38){
+      var _vero38=null; try{ _vero38=get("ordine_vero_"+String(_id38)); }catch(e){}
+      if(_vero38 && _vero38.cliente && _vero38.cliente.nome) snap=_vero38;
+    }
+  }catch(e){}
   // PASSO36: se snap è null, prendi da corrente_86 / messaggio_<id> (dati di questo ordine, salvati prima di Stripe)
   try{
     if(!snap || !snap.cliente || !snap.cliente.nome){
