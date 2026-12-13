@@ -2311,7 +2311,7 @@ let _apriRiserva=()=>{};if(_pk&&_url&&window.Stripe){setOrdInCorso(!0);try{let _
     // FIX v34: salva ordine VERO in Firebase come in_attesa, con articoli e cliente veri, prima di aprire Stripe - se cliente non paga resta in_attesa, se paga diventa Nuovo
     try{ var _oid34 = String(100000+(Date.now()%900000)); window._orderId86=_oid34; var _itFix34=(Array.isArray(it)&&it.length>0)?it:null; var _fFix34=(F&&F.nome)?F:null; try{ if(!_itFix34||!_fFix34){ var _locP34=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); for(var _pi34=_locP34.length-1;_pi34>=0;_pi34--){ var _c34=_locP34[_pi34]; if(_c34&&Array.isArray(_c34.items)&&_c34.items.length>0&&_c34.cliente&&_c34.cliente.nome){ if(!_itFix34) _itFix34=_c34.items; if(!_fFix34) _fFix34=_c34.cliente; break; } } } }catch(e){} if(!_itFix34) _itFix34=it; if(!_fFix34) _fFix34=F; var _ordVero34={id:_oid34, data:new Date().toISOString(), cliente:_fFix34, items:_itFix34, totale:gr, merce:gr, buonoImporto:0, costoExtra:0, metodo:uu, metodoPagamento:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, stato:"in_attesa_stripe", sessionId:window._sessionIdStripe86||""}; try{ localStorage.setItem("ordine_in_attesa_86", JSON.stringify(Object.assign({}, _ordVero34, {_ts86:Date.now()}))); }catch(e){} try{ var _loc34=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); _loc34.push(_ordVero34); localStorage.setItem("ordini_locali", JSON.stringify(_loc34)); }catch(e){} try{ if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_ordVero34); }catch(e){} }catch(e){}; try{ localStorage.setItem("display_totali_86", JSON.stringify({totale86g:gr, totaleStripeVero:_tot, buono:Math.max(0, Math.round((gr-_tot)*100)/100), ts:Date.now()})); }catch(e){} try{ localStorage.setItem("display_ritiro_86", JSON.stringify({tipo:tipoSped, data:dataRitiro, fascia:fasciaRitiro, ts:Date.now()})); }catch(e){} try{ window._totaleStripeVero86=_tot; }catch(e){}; try{ localStorage.setItem("snapshot_ordine_86_backup", JSON.stringify({cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, ts:Date.now()})); }catch(e){}; try{ localStorage.setItem("ultimo_cliente_86", JSON.stringify({id:Date.now(), cliente:F, ts:Date.now()})); }catch(e){}}catch(e){}window.apriCheckoutDentroSito86h&&window.apriCheckoutDentroSito86h();}catch(e){M("Non è stato possibile aprire il pagamento dentro il sito, riprova","err");} return; }}else if(uu==="klarna"||uu==="scalapay"){if(window._pagamentoFatto86i){ try{setOrdInCorso(!1);}catch(e){} } else { try{setOrdInCorso(!1);}catch(e){} try{window._totale86g=_tot;window._metodoStripe86=uu;try{localStorage.setItem("snapshot_ordine_86", JSON.stringify({cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, ts:Date.now()})); try{ localStorage.setItem("ordine_vero_86", JSON.stringify({id: window._orderId86||"", cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, merce:gr, ts:Date.now()})); }catch(e){}; 
     // FIX v34: salva ordine VERO in Firebase come in_attesa, con articoli e cliente veri, prima di aprire Stripe - se cliente non paga resta in_attesa, se paga diventa Nuovo
-    try{ var _oid34 = String(100000+(Date.now()%900000)); window._orderId86=_oid34; var _itFix34b=(Array.isArray(it)&&it.length>0)?it:null; var _fFix34b=(F&&F.nome)?F:null; try{ if(!_itFix34b||!_fFix34b){ var _locP34b=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); for(var _pi34b=_locP34b.length-1;_pi34b>=0;_pi34b--){ var _c34b=_locP34b[_pi34b]; if(_c34b&&Array.isArray(_c34b.items)&&_c34b.items.length>0&&_c34b.cliente&&_c34b.cliente.nome){ if(!_itFix34b) _itFix34b=_c34b.items; if(!_fFix34b) _fFix34b=_c34b.cliente; break; } } } }catch(e){} if(!_itFix34b) _itFix34b=it; if(!_fFix34b) _fFix34b=F; var _ordVero34={id:_oid34, data:new Date().toISOString(), cliente:_fFix34b, items:_itFix34b, totale:gr, merce:gr, buonoImporto:0, costoExtra:0, metodo:uu, metodoPagamento:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, stato:"in_attesa_stripe", sessionId:window._sessionIdStripe86||""}; try{ localStorage.setItem("ordine_in_attesa_86", JSON.stringify(Object.assign({}, _ordVero34, {_ts86:Date.now()}))); }catch(e){} try{ var _loc34=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); _loc34.push(_ordVero34); localStorage.setItem("ordini_locali", JSON.stringify(_loc34)); }catch(e){} try{ if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_ordVero34); }catch(e){} }catch(e){}; try{ localStorage.setItem("display_totali_86", JSON.stringify({totale86g:gr, totaleStripeVero:_tot, buono:Math.max(0, Math.round((gr-_tot)*100)/100), ts:Date.now()})); }catch(e){} try{ localStorage.setItem("display_ritiro_86", JSON.stringify({tipo:tipoSped, data:dataRitiro, fascia:fasciaRitiro, ts:Date.now()})); }catch(e){} try{ window._totaleStripeVero86=_tot; }catch(e){}; try{ localStorage.setItem("snapshot_ordine_86_backup", JSON.stringify({cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, ts:Date.now()})); }catch(e){}; try{ localStorage.setItem("ultimo_cliente_86", JSON.stringify({id:Date.now(), cliente:F, ts:Date.now()})); }catch(e){}}catch(e){}window.apriCheckoutDentroSito86h&&window.apriCheckoutDentroSito86h();}catch(e){M("Non è stato possibile aprire il pagamento, riprova","err");} return; }}try{window._stripeTentativi=0}catch{};M("Pagamento Stripe riuscito ✅","ok")}catch(_e){await _gestisciFallimento("Problema tecnico, apro Stripe di riserva: "+(_e?.message||_e),_tot,!0);return}}else{M("Pagamento in pagina non attivo, riprova","info");return}}setOrdInCorso(!0);setTimeout(()=>setOrdInCorso(!1),15000);
+    try{ var _oid34 = String(100000+(Date.now()%900000)); window._orderId86=_oid34; var _ordVero34={id:_oid34, data:new Date().toISOString(), cliente:F, items:it, totale:gr, merce:gr, buonoImporto:0, costoExtra:0, metodo:uu, metodoPagamento:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, stato:"in_attesa_stripe", sessionId:window._sessionIdStripe86||""}; try{ localStorage.setItem("ordine_in_attesa_86", JSON.stringify(Object.assign({}, _ordVero34, {_ts86:Date.now()}))); }catch(e){} try{ var _loc34=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); _loc34.push(_ordVero34); localStorage.setItem("ordini_locali", JSON.stringify(_loc34)); }catch(e){} try{ if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_ordVero34); }catch(e){} }catch(e){}; try{ localStorage.setItem("display_totali_86", JSON.stringify({totale86g:gr, totaleStripeVero:_tot, buono:Math.max(0, Math.round((gr-_tot)*100)/100), ts:Date.now()})); }catch(e){} try{ localStorage.setItem("display_ritiro_86", JSON.stringify({tipo:tipoSped, data:dataRitiro, fascia:fasciaRitiro, ts:Date.now()})); }catch(e){} try{ window._totaleStripeVero86=_tot; }catch(e){}; try{ localStorage.setItem("snapshot_ordine_86_backup", JSON.stringify({cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, ts:Date.now()})); }catch(e){}; try{ localStorage.setItem("ultimo_cliente_86", JSON.stringify({id:Date.now(), cliente:F, ts:Date.now()})); }catch(e){}}catch(e){}window.apriCheckoutDentroSito86h&&window.apriCheckoutDentroSito86h();}catch(e){M("Non è stato possibile aprire il pagamento, riprova","err");} return; }}try{window._stripeTentativi=0}catch{};M("Pagamento Stripe riuscito ✅","ok")}catch(_e){await _gestisciFallimento("Problema tecnico, apro Stripe di riserva: "+(_e?.message||_e),_tot,!0);return}}else{M("Pagamento in pagina non attivo, riprova","info");return}}setOrdInCorso(!0);setTimeout(()=>setOrdInCorso(!1),15000);
     // FIX SNAPSHOT v23: se pagina ricaricata dopo Stripe, carrello e cliente sono vuoti - ripristina da snapshot salvato prima di aprire Stripe
     try{
       if(window._pagamentoFatto86i && (it.length===0 || !F.nome)){
@@ -3058,7 +3058,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
 <!-- CONFERMA V4 PASSO1 SOLO CARRELLO -->
 (function(){
  try{
-  window._confermaVersione86="v28b-diagnosi-476407-fallback-2-volte-sistemato";
+  window._confermaVersione86="v28-diagnosi-476407-fallback-items-cliente-redirect-grazie";
   try{ console.log("[CONFERMA] v3 caricata"); }catch(e){}
   var KEY_CONF="conferma_completa_86";
   var KEY_RIT="display_ritiro_86";
@@ -3687,49 +3687,32 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       addLine("Metodo:", metodoLabel(data.metodo), false);
       // Dati cliente e Spedizione tolti dal messaggio - restano solo in Admin
       // IBAN / Intestatario / Causale tolti - non si mostrano più
-      addSection("Dati cliente");
-      var _nomeC = String(((data.cliente && data.cliente.nome)||"") + " " + ((data.cliente && data.cliente.cognome)||"")).trim();
-      addLine("NOME E COGNOME:", _nomeC, false);
-      addLine("TELEFONO:", data.cliente && data.cliente.telefono, false);
-      addLine("E-MAIL:", data.cliente && data.cliente.email, false);
-      var _tipoMsg = String(data.tipo || data.tipoSpedizione || "").toLowerCase();
-      if(_tipoMsg==="spedizione"){
-        var _indMsg = String(((data.cliente && (data.cliente.indirizzo || data.cliente.via))||"") + " " + ((data.cliente && data.cliente.cap)||"") + " " + ((data.cliente && data.cliente.citta)||"")).trim();
-        addLine("INDIRIZZO:", _indMsg, false);
-      } else if(_tipoMsg==="ritiro"){
-        var _ritMsg = String(((data.dataR || data.dataRitiro)||"") + " " + ((data.fascia || data.fasciaRitiro)||"")).trim();
-        addLine("RITIRO:", _ritMsg, false);
-      }
-      addSection("Prodotto");
+      addSection("Articoli");
       if(data.items.length===0){
-        addText("Prodotto: vedi dettaglio in Admin.", "#aaa");
+        addText("Articoli: vedi dettaglio in Admin.", "#aaa");
       } else {
         for(var i=0;i<data.items.length;i++){
           var it=data.items[i];
-          var _prod = it.product || it;
-          var _art = String(it.art || _prod.art || it.id || _prod.id || "").trim();
-          var _nomeP = String(it.nome || _prod.nome || "");
-          var _coloreP = String(it.colore || _prod.colore || "");
-          var _tagliaP = String(it.taglia || _prod.taglia || "");
-          var _prezzoP = Number(it.prezzo || _prod.prezzo || 0);
-          var _qtyP = Number(it.qty || 1);
           var row=document.createElement("div");
           row.setAttribute("style","display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#fff;margin-top:6px;");
           var left=document.createElement("span");
           left.setAttribute("style","flex:1;line-height:1.4;");
-          var leftTxt="";
-          if(_art) leftTxt+="Art. " + _art + " - ";
-          leftTxt+=_nomeP;
-          if(_coloreP) leftTxt+=" - " + _coloreP;
-          if(_tagliaP) leftTxt+=" - Taglia " + _tagliaP;
+          var leftTxt=it.nome;
+          if(it.taglia) leftTxt+=" , Taglia " + it.taglia;
+          leftTxt+=" , " + it.qty + " pezzi";
           left.textContent=leftTxt;
           var right=document.createElement("span");
           right.setAttribute("style","font-weight:700;white-space:nowrap;");
-          right.textContent=fmt(_prezzoP*_qtyP);
+          right.textContent=fmt(it.prezzo*it.qty);
           row.appendChild(left); row.appendChild(right);
           box.appendChild(row);
         }
       }
+      addSection("Riepilogo");
+      addLine("Merce:", fmt(data.merce), false);
+      if(data.buono>0) addLine("Buono" + (data.buonoCodice?(" " + data.buonoCodice):"") + ":", "- " + fmt(data.buono), false);
+      if(data.spedizione>0) addLine("Spedizione:", "+ " + fmt(data.spedizione), false);
+      addLine("Totale pagato:", fmt(data.totale), true);
       var emailDiv=document.createElement("div");
       emailDiv.setAttribute("style","font-size:13px;color:#aaa;margin-top:16px;line-height:1.6;");
       emailDiv.textContent="A breve ricever\u00e0 una e-mail con la ricevuta di pagamento";
