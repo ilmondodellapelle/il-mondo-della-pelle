@@ -66,7 +66,7 @@ function fallbackCopia(t){
   out.push("- Prodotto: Art. + snapshot.items[0].art dinamico, lettera o numeri o numeri e lettere, mai fisso 1, + Nome + Colore + Taglia + Prezzo, senza foto");
   out.push("- INDIRIZZO se tipoSpedizione = spedizione, RITIRO se = ritiro, mai fisso Ritiro in negozio");
   out.push("- Apertura Carta: lascia _ordAttesa con oid identica a Passo28, non toccare");
-  document.getElementById("out").textContent=out.join("\n");
+  try{ var _att2=get("ordine_in_attesa_86"); out.push("ORDINE_IN_ATTESA_86: "+(_att2?JSON.stringify(_att2).slice(0,800):"null")); }catch(e){} document.getElementById("out").textContent=out.join("\n");
   // LETTURA FIREBASE in diagnosi
   try{
     var ids=[];
@@ -80,21 +80,16 @@ function fallbackCopia(t){
           if(!window.firebase) return;
           if(!window.firebase.apps || window.firebase.apps.length===0) window.firebase.initializeApp(cfg);
           var db=window.firebase.firestore();
-          var done=0;
-          ids.forEach(function(id){
-            db.collection("ordini").doc(String(id)).get().then(function(doc){
-              var line="FIREBASE ordini/"+id+": ";
-              if(!doc.exists){ line+="non esiste"; }
-              else { var o=doc.data(); if(!o){ line+="vuoto"; } else { line+="cliente nome="+(o.cliente&&o.cliente.nome||"")+" cognome="+(o.cliente&&o.cliente.cognome||"")+" telefono="+(o.cliente&&o.cliente.telefono||"")+" email="+(o.cliente&&o.cliente.email||"")+" indirizzo="+(o.cliente&&(o.cliente.indirizzo||o.cliente.via)||"")+" tipo="+(o.tipoSpedizione||"")+" items="+(Array.isArray(o.items)?o.items.map(function(it){ var p=it.product||it; return "Art."+(it.art||p.art||it.id||p.id||"")+" "+(it.nome||p.nome||"")+" "+(it.taglia||p.taglia||"")+" "+(it.prezzo||p.prezzo||""); }).join(" | "):"nessuno"); } }
+          db.collection("ordini").orderBy("data","desc").limit(10).get().then(function(qs){
+            qs.forEach(function(doc){
+              var o=doc.data(); var line="FIREBASE ordini/"+doc.id+": ";
+              if(!o){ line+="vuoto"; } else { line+="cliente nome="+(o.cliente&&o.cliente.nome||"")+" cognome="+(o.cliente&&o.cliente.cognome||"")+" telefono="+(o.cliente&&o.cliente.telefono||"")+" email="+(o.cliente&&o.cliente.email||"")+" indirizzo="+(o.cliente&&(o.cliente.indirizzo||o.cliente.via)||"")+" tipo="+(o.tipoSpedizione||"")+" items="+(Array.isArray(o.items)?o.items.map(function(it){ var pp=it.product||it; return "Art."+(it.art||pp.art||it.id||pp.id||"")+" "+(it.nome||pp.nome||"")+" "+(it.taglia||pp.taglia||"")+" "+(it.prezzo||pp.prezzo||""); }).join(" | "):"nessuno"); }
               out.push(line);
-              done++;
-              if(done>=ids.length){
-                out.push("");
-                out.push("CONCLUSIONE: se FIREBASE ha cliente pieno e prodotto vero, ma SNAPSHOT è null e ORDINI_LOCALI ha solo email e Prodotto generico, allora Grazie deve leggere da Firebase, non da snapshot. Fix: grazie.html legge ordini/<id> da Firebase con id da URL o da in_attesa_stripe.");
-                document.getElementById("out").textContent=out.join("\n");
-              }
-            }).catch(function(){ done++; });
-          });
+            });
+            out.push("");
+            out.push("CONCLUSIONE: se tra gli ultimi 10 FIREBASE c'e un ordine con cliente pieno e prodotto vero, anche se 211507 e vuoto, allora Passo28 ha salvato bene e Grazie deve leggere quell'id pieno, non 211507. Se tutti sono vuoti, allora PAGA non ha salvato.");
+            document.getElementById("out").textContent=out.join("\n");
+          }).catch(function(e){ out.push("FIREBASE errore: "+e); document.getElementById("out").textContent=out.join("\n"); });
         }catch(e){}
       }
       if(window.firebase && window.firebase.firestore){ fetchD(); } else { ls("https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js", function(){ ls("https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js", fetchD); }); }
