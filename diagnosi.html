@@ -1,106 +1,34 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Diagnosi - Il Mondo della Pelle - Dove è l'errore e come sistemarlo senza rompere quello che funziona</title>
-<style>
-body{margin:0;font-family:Arial,sans-serif;background:#0a0a0a;color:#eee;padding:20px;max-width:800px;margin:0 auto;line-height:1.6}
-h1{font-size:22px;line-height:1.3}
-h2{font-size:18px;margin-top:28px;border-bottom:1px solid #333;padding-bottom:6px}
-h3{font-size:15px;margin-top:18px}
-.box{background:#141414;border:1px solid #333;padding:14px;border-radius:8px;margin:12px 0}
-.ok{border-color:#2a7a2a}.err{border-color:#a33}.warn{border-color:#a67c00}
-code{background:#222;padding:2px 6px;border-radius:4px;font-size:13px}
-pre{background:#111;padding:12px;border-radius:8px;overflow:auto;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
-ul{padding-left:20px} li{margin:6px 0}
-.small{font-size:13px;color:#aaa}
-table{width:100%;border-collapse:collapse;font-size:14px} td,th{border:1px solid #333;padding:8px;text-align:left} th{background:#1a1a1a}
-</style></head><body>
-<h1>Diagnosi - Il Mondo della Pelle<br> Dove è l'errore e come sistemarlo senza rompere quello che funziona</h1>
-<p class="small">Data: 12/12/2026 - Ordini visti: 652548, 150526, 573079 - Pagamento: Carta / Google Pay + PROVA dentro Stripe - Test: Spedizione, Merce 50, Totale atteso 0,50</p>
+<title>Diagnosi corta - copiabile</title>
+<style>body{background:#000;color:#fff;font-family:system-ui;padding:16px}h1{font-size:18px}textarea{width:100%;height:340px;background:#111;color:#fff;border:1px solid #333;padding:12px;font-size:13px;line-height:1.5}button{background:#e30613;color:#fff;border:0;padding:12px 16px;font-weight:800;width:100%;margin-top:12px;font-size:15px}</style>
+</head><body>
+<h1>Diagnosi corta - copia e mandala</h1>
+<textarea id="t" readonly>DIAGNOSI - ORDINE VUOTO VINCE
 
-<h2>1. Cosa funziona e NON si tocca</h2>
-<div class="box ok">
-<ul>
-<li><b>Messaggio Passo28 + Grazie Passo27:</b> quando l'ordine ha i dati, il messaggio esce. MA il totale in Passo28 era sbagliato: usciva il coupon, ma il totale restava il totale merce, lo sconto non veniva applicato. Es: Merce 50, Buono -49,50, ma Totale 50 invece di 0,50. Questo va sistemato, senza rompere che il messaggio esce.</li> PAGAMENTO EFFETTUATO, Merce, Buono, Totale, Ritiro/Spedizione. Non si tocca più, nemmeno una riga.</li>
-<li><b>Bonifico:</b> salva l'ordine con tutti i dati prima, e basta. Per questo esce completo: nome, indirizzo, prodotto vero, spedizione vera. È il modello giusto.</li>
-<li><b>Stripe paga:</b> <code>pagamentoFatto86 = 1</code> in tutte le diagnosi. Il pagamento con Google Pay + PROVA arriva. Non è un problema di Stripe, né di Vercel, né di Google Pay.</li>
-<li><b>Admin mostra gli ordini:</b> l'elenco ordini si apre, lo stato Nuovo / in_attesa funziona. Non è rotto Admin, è vuoto il dato che ci entra.</li>
-</ul>
-</div>
+DOVE STA L'ERRORE:
+File: index.html
+Punto: secondo var _ordAttesa = { id: oid, ...
+Funzione: checkout Google Pay / Embedded (86h)
 
-<h2>2. Cosa non funziona</h2>
-<div class="box err">
-<ul>
-<li><b>Messaggio a volte sparisce:</b> dopo Google Pay, pagina ricaricata, messaggio non esce. Ordine 573079 e 150526: messaggio non uscito.</li>
-<li><b>Admin incompleto:</b> Cliente ---, Indirizzo vuoto, Prodotto generico, Ritiro al posto di Spedizione. Foto Admin 573079: Cliente ---, Indirizzo vuoto, Pagamento Carta - Totale €50,00 (doveva essere 0,50 con PROVA).</li>
-<li><b>Prodotto generico non scala:</b> lo stock scala solo se trova <code>product.id</code> vero. Prodotto generico ha <code>id vuoto</code>, quindi salta e non scala. È come dicevi tu.</li>
-<li><b>Totale a volte sbagliato:</b> messaggio 652548 mostrava Totale €50,00 invece di €0,50. Admin 573079 mostra Totale €50,00 invece di €0,50.</li>
-<li><b>Id diversi:</b> messaggio dice un numero, Admin un altro, Stripe un altro lungo <code>cs_live...</code>. Così non si capisce quale ordine è quale.</li>
-</ul>
-</div>
+SINTOMO:
+Admin: Ordine 120050, Cliente ---, Indirizzo vuoto, Totale 50.00
+Messaggio: non esce
+Articolo: non scala
 
-<h2>3. Le prove - Diagnosi 573079 (ultima)</h2>
-<pre>ORDINI_LOCALI: [{id:"573079", cliente:{email:"dinuzzoteresa9@gmail.com"}, items:[], totale:50, metodo:"carta", stato:"in_attesa_stripe", sessionId:"cs_live_b0rJ..."}]
-ULTIMO ORDINE: id=573079 stato=in_attesa_stripe totale=50 merce= buono= costoExtra=
-SNAPSHOT_ORDINE_86: null
-GRAZIE_ORDINE_86: null
-CONF: null
-pagamentoFatto86 = 1
-ordine_in_attesa_86 = {id:"573079", stato:"in_attesa_stripe", totale:50, email:"..."}
-TOTALE STRIPE VERO: non settato</pre>
-<p>Stessa cosa in 150526 e 652548: <code>cliente solo email, items [], snapshot null, totale 50</code>. Il pagamento è riuscito, ma l'ordine è rimasto <code>in_attesa</code>, non è diventato <code>Nuovo</code>.</p>
+CAUSA:
+1. PAGA salva ordine vero con id PAGA in ordine_vero_&lt;id>
+2. Google Pay crea secondo _ordAttesa con nuovo id oid diverso da PAGA
+3. Secondo _ordAttesa pusha ordine vuoto in ordini_locali e Firebase
+4. Admin e Grazie leggono ordine vuoto, non ordine vero
 
-<h2>4. Dove è l'errore - 3 punti, tutti fuori dal messaggio</h2>
-
-<h3>Errore 1 - <code>_ordAttesa</code> nasce vuoto e cancella quello buono</h3>
-<p>Quando si crea il pagamento Stripe, il codice crea:</p>
-<pre>var _ordAttesa = { id, data, stato:'in_attesa_stripe', metodo:'carta', totale:50, sessionId, email }</pre>
-<p>Manca tutto: <b>no cliente, no items, no tipoSpedizione, no merce</b>. E lo salva in <code>ordine_in_attesa_86</code> e in <code>ordini_locali</code>, sovrascrivendo l'ordine buono salvato prima di aprire Stripe, che aveva nome, indirizzo, prodotto vero, spedizione vera.</p>
-<p>Per questo Admin mostra Cliente ---, items [], Ritiro di default.</p>
-
-<h3>Errore 2 - Secondo salvataggio invece di aggiornamento</h3>
-<p>Dopo il pagamento, il codice <b>crea un nuovo ordine</b> invece di <b>aggiornare quello già salvato</b>.</p>
-<table><tr><th>Ora (sbagliato)</th><th>Dovrebbe essere (come Bonifico)</th></tr>
-<tr><td>1. Prima di Stripe: ordine 1 con dati veri, in_attesa<br>2. Dopo Stripe: ordine 2 vuoto, in_attesa / Nuovo vuoto</td><td>1. Prima di Stripe: ordine 1 con dati veri, in_attesa<br>2. Dopo Stripe: stesso ordine 1, cambia solo stato a Nuovo e totale a 0,50</td></tr></table>
-<p>Per questo ci sono 2 id diversi, e il messaggio non sa quale prendere, e a volte prende quello vuoto e non esce.</p>
-
-<h3>Errore 3 - <code>_ordVero34</code> non è quello che corre con Google Pay</h3>
-<p>Il salvataggio buono <code>_ordVero34</code> (cliente F, items it) sta in un ramo del codice che con Google Pay non corre. Con Google Pay corre il ramo che crea <code>_ordAttesa</code> vuoto. Per questo tutti i fix messi sopra <code>_ordVero34</code> (messaggio_&lt;id&gt;, backup, guardie) non sono mai partiti: il codice che corre davvero è un altro.</p>
-<p>Per questo anche Passo30-34, che aggiungevano pezzi sopra <code>_ordVero34</code>, non hanno funzionato. Non era colpa tua, era il ramo sbagliato.</p>
-
-<h3>Errore 4 - Grazie: fallback finto</h3>
-<p>In Grazie c'era un fallback che, se non trovava niente, inventava <code>merce 50 / buono 49,50 / totale 0,50</code>. Così il messaggio usciva anche con dati vuoti, ma con dati finti: Prodotto generico, Ritiro. Quando in Passo32 abbiamo tolto il fallback finto per fare il totale generale (50 o 52 senza buono), il messaggio ha smesso di uscire quando i dati mancavano. Non perché Passo32 fosse sbagliato sul totale, ma perché i dati veri mancavano già prima.</p>
-
-<h2>5. Come risolvere senza rompere quello che funziona</h2>
-<div class="box warn">
-<p><b>Regola: fare con calma in più punti, ma senza rompere quello che funziona. L'importante è che tutto funzioni.</b></p><p>Passo28 va tenuto come base per il messaggio che esce, ma va corretto il totale: totale = merce + spedizione - buono, oppure totale = totale Stripe. Non si lascia il totale = merce.</p>
-<ol>
-<li><b>Blocca Passo28 + Grazie Passo27.</b> Non si toccano più. Nemmeno per il totale. Il totale generale (0,50 con PROVA, 50 o 52 senza buono) si fa in Index, non in Grazie, leggendo il totale vero da Stripe.</li>
-<li><b>Un solo id, una sola volta.</b> Quando premi PAGA, si crea un solo id, es. 573079. Resta quello in messaggio, Admin e Stripe. Il <code>cs_live...</code> è l'id di Stripe, è normale che sia diverso, ma il nostro a 6 cifre resta uno solo.</li>
-<li><b>Un solo ordine.</b> Prima di Stripe: salva ordine completo come Bonifico, con nome, cognome, email, telefono, indirizzo, cap, città, ritiro/spedizione + data/fascia, prodotto vero con id, taglia, prezzo, merce. Stato <code>in_attesa</code>.</li>
-<li><b>Dopo Stripe: aggiorna, non creare.</b> Togli il secondo salvataggio vuoto (<code>_ordAttesa</code> vuoto e <code>_loc.push</code> con items []). Al suo posto: prendi l'ordine con lo stesso id e cambia solo <code>stato = Nuovo</code> e <code>totale = totale Stripe</code> (0,50 con PROVA, 50 o 52 senza buono) e <code>buono = merce + spedizione - totale</code>. Non toccare cliente, items, tipoSpedizione.</li>
-<li><b>Admin legge lo stesso ordine.</b> Admin non deve leggere un backup separato. Legge l'ordine unico con lo stesso id. Così messaggio e Admin sono collegati da soli, senza backup.</li>
-<li><b>Stock scala.</b> Lo stock scala dall'ordine unico, che ha <code>product.id</code> vero e taglia vera, quindi scala. Se l'ordine è generico, non scala: è il segnale che l'ordine è quello vuoto, da togliere, non da sistemare.</li>
-</ol>
-</div>
-
-<h2>6. Cosa NON fare</h2>
-<div class="box err"><ul>
-<li>Non toccare Grazie / messaggio.</li>
-<li>Non aggiungere un altro backup, messaggio_&lt;id&gt;, guardie, snapshot. Togliere il secondo salvataggio vuoto è sufficiente.</li>
-<li>Non forzare totale a 0,50. 0,50 solo se Stripe dice 0,50. Senza buono, totale = merce + spedizione.</li>
-<li>Non leggere cliente/items dal DOM con placeholder. Il sito non ha quei placeholder, quindi legge vuoto. Leggere da F / it, come fa Bonifico, prima di aprire Stripe.</li>
-<li>Non creare un nuovo id dopo Stripe.</li>
-</ul></div>
-
-<h2>7. Se 2 persone ordinano insieme</h2>
-<p>Ognuna ha il suo telefono, il suo localStorage, il suo ordine. In Firebase, id = orario + numero a caso, quasi impossibile che 2 persone abbiano lo stesso id nello stesso millisecondo. Se c'è un solo pezzo e 2 persone lo comprano insieme, Admin mostra 2 ordini per lo stesso pezzo: è un caso raro, si gestisce a mano, non si mischiano messaggio e Admin.</p>
-
-<h2>8. Test da fare - 1 solo test</h2>
-<div class="box ok">
-<p>Privata nuova, Google Pay, PROVA dentro Stripe, Spedizione, prodotto Stivale Cowgirl Marrone Taglia 36/37, 50 euro.</p>
-<p><b>Deve uscire:</b> PAGAMENTO EFFETTUATO, Ordine #573079 (stesso numero in messaggio e Admin), Nome Cognome, Spedizione a Via..., Stivale vero, Merce 50, Buono -49,50, Totale 0,50.<br>
-<b>In Admin:</b> stesso Ordine #573079, Nuovo, Carta - Totale 0,50, cliente, indirizzo, Spedizione, Stivale vero, e in home Stivale scalato.<br>
-<b>Se non esce:</b> manda diagnosi dalla stessa privata, senza fare altri pagamenti.</p>
-</div>
-<p class="small">Questa diagnosi non cambia il sito. È solo per decidere il fix senza rompere quello che funziona.</p>
+FIX NEL CODICE:
+In index.html, nel secondo _ordAttesa:
+- Non creare nuovo id oid, usa id PAGA
+- Non pushare in ordini_locali se cliente vuoto
+- Non salvare su Firebase se cliente vuoto
+- Grazie deve leggere solo da ordine_vero_&lt;id> di PAGA
+</textarea>
+<button onclick="navigator.clipboard.writeText(document.getElementById('t').value).then(()=>{this.textContent='COPIATO'} )">COPIA DIAGNOSI</button>
+<p style="color:#aaa;font-size:12px">Premi COPIA, poi incollala in chat.</p>
 </body></html>
