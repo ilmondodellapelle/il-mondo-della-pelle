@@ -3501,7 +3501,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       if((!cliente || !String(cliente.nome||"").trim()) && snap && snap.cliente && String(snap.cliente.nome||"").trim()) cliente=snap.cliente;
       // Se prezzo ancora in centesimi (3700) dividi
       for(var _fi2=0;_fi2<normItems.length;_fi2++){ var _fp2=Number(normItems[_fi2].prezzo||0); if(_fp2>=1000) normItems[_fi2].prezzo=_fp2/100; }
-      merce=Math.round(merce*100)/100; spedizione=Math.round(spedizione*100)/100; buono=Math.round(buono*100)/100; totale=Math.round(totale*100)/100;
+      merce=Math.round(merce*100)/100; spedizione=Math.round(spedizione*100)/100; buono=Math.round(buono*100)/100; totale=Math.round((merce - buono + spedizione)*100)/100; // FIX LOGICA: Totale = Merce - Buono + Spedizione
     }catch(e){}
     // FIX v15: Merce da Articoli (1x37=37) non da foto vecchia con 2 (74). Cliente da ordine salvato.
     try{
@@ -3529,7 +3529,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       // Cliente: se vuoto ma ordine salvato ha cliente, usalo
       if((!cliente || !String(cliente.nome||"").trim()) && ordine && ordine.cliente && String(ordine.cliente.nome||"").trim()) cliente=ordine.cliente;
       if((!cliente || !String(cliente.nome||"").trim()) && grazieOrd && String(grazieOrd.nome||grazieOrd.clienteNome||"").trim()) cliente={nome:String(grazieOrd.nome||grazieOrd.clienteNome||""), telefono:String(grazieOrd.telefono||""), email:String(grazieOrd.email||"")};
-      merce=Math.round(merce*100)/100; spedizione=Math.round(spedizione*100)/100; buono=Math.round(buono*100)/100; totale=Math.round(totale*100)/100;
+      merce=Math.round(merce*100)/100; spedizione=Math.round(spedizione*100)/100; buono=Math.round(buono*100)/100; totale=Math.round((merce - buono + spedizione)*100)/100; // FIX LOGICA: Totale = Merce - Buono + Spedizione
     }catch(e){}
     return {id:id, totale:totale, metodo:metodo, cliente:cliente||{}, items:normItems, tipo:tipo, dataR:dataR, fascia:fascia, merce:merce, spedizione:spedizione, buono:buono, buonoCodice:buonoCodice};
   }
