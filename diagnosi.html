@@ -1,42 +1,47 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnosi Perfetta Copiabile</title><style>
-body{background:#000;color:#fff;font-family:monospace;margin:0;padding:16px}
-h1{font-size:18px;margin:0 0 12px}
-pre{white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.5;background:#000;color:#fff;margin:0;padding:0}
-.btn{background:#e11d2e;color:#fff;border:0;width:100%;padding:14px;font-size:15px;font-weight:700;letter-spacing:1px;cursor:pointer;margin:14px 0 6px}
-.small{font-size:11px;opacity:.7;text-align:center}
-</style></head><body><h1>DIAGNOSI PERFETTA - ORDINE VUOTO VINCE</h1><pre id="d">DIAGNOSI PERFETTA - ORDINE VUOTO VINCE
-
-DOVE STA L'ERRORE:
-File: index.html
-Punto: secondo var _ordAttesa = { id: oid, ...
-Funzione: checkout Google Pay / Embedded (86h)
-Anche: primo _ordAttesa e _ordVero34 pushano
-
-SINTOMO:
-Admin: Ordine 120050, Cliente ---, Indirizzo vuoto, Totale 50.00
-Messaggio: non esce
-Articolo: non scala
-Totale: 50 invece di 0.50, Spedizione diventa Ritiro
-
-CAUSA:
-1. PAGA salva ordine vero con id PAGA in ordine_vero_&lt;id&gt; + ordine_vero_ultimo_86 + window._orderId86
-2. Google Pay crea secondo _ordAttesa con nuovo id oid diverso da PAGA
-3. Secondo _ordAttesa pusha ordine vuoto in ordini_locali e Firebase
-4. Admin e Grazie leggono ordine vuoto, non ordine vero
-5. Tempismo: secondo _ordAttesa puo partire prima che PAGA abbia salvato, quindi id PAGA non c'e ancora
-6. Caso PAGA vuoto: anche ordine_vero di PAGA puo essere senza cliente, usare solo il suo id non basta
-7. display_totali viene riscritto con Buono 0 e Totale gr, cancella Totale vero _tot
-8. tipoSpedizione default Ritiro, non da PAGA
-
-FIX NEL CODICE:
-In index.html:
-- Nel secondo _ordAttesa: NON usare oid. Usa id PAGA in questo ordine: window._orderId86 -&gt; ordine_vero_ultimo_86 -&gt; ordine_vero_&lt;id&gt;. Se non c'e ancora, NON pushare, rileggi dopo.
-- Se cliente vuoto: NON pushare in ordini_locali, NON salvare su Firebase. Controllo: if(!_ordAttesa._vuotaA) dove _vuotaA = !(cliente &amp;&amp; cliente.nome)
-- Stesso blocco per primo _ordAttesa e _ordVero34: se cliente vuoto, non pushare, non salvare Firebase
-- Se PAGA vuoto: prendi cliente da snapshot_ordine_86 / display_totali_86 / input di PAGA, non solo da ordine_vero
-- Totale: usa _tot (Totale Stripe), non gr. Buono = gr - _tot. Non riscrivere display_totali se ha gia totale86g
-- Spedizione: usa tipoSpedizione di PAGA, non default Ritiro
-- Scala: scala scorta solo su ordine vero (cliente pieno, items non vuoto), mai su vuoto
-- Grazie: leggi in ordine: 1) ordine_vero_&lt;id&gt; di PAGA, 2) snapshot_ordine_86 di PAGA, 3) display_totali_86 di PAGA. Mai ordini_locali vuoto, mai _ordAttesa
-- Admin: scarta ordini con cliente vuoto e items []
-</pre><button class="btn" onclick="copia()">COPIA DIAGNOSI</button><div class="small">Premi COPIA, poi incollala in chat.</div><script>function copia(){var t=document.getElementById('d').innerText; if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){alert('Diagnosi copiata');});} else {var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);alert('Diagnosi copiata');}}</script></body></html>
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Diagnosi Nuova - Messaggio Nuovo</title><style>body{margin:0;font-family:Arial,sans-serif;background:#fff;color:#000;padding:16px}h1{font-size:18px;margin:0 0 8px}p{font-size:13px;color:#444;line-height:1.5}pre{white-space:pre-wrap;word-break:break-word;background:#f4f4f4;padding:12px;border:1px solid #ddd;font-size:12px;line-height:1.5;min-height:200px}button{width:100%;padding:14px;margin-top:10px;border:none;font-weight:900;cursor:pointer;font-size:14px}.btn-copy{background:#000;color:#fff}.btn-refresh{background:#E30613;color:#fff}</style></head><body>
+<h1>DIAGNOSI NUOVA - MESSAGGIO NUOVO</h1>
+<p>Apri questa pagina sullo stesso telefono e stesso browser dove hai fatto il pagamento. Qui vedi cosa è rimasto salvato dopo l'ultimo ordine. Premi COPIA DIAGNOSI e incollala in chat.</p>
+<pre id="out">Caricamento...</pre>
+<button class="btn-copy" id="copyBtn">COPIA DIAGNOSI PER META AI</button>
+<button class="btn-refresh" onclick="location.reload()">AGGIORNA</button>
+<script>
+function safe(v){ try{ return JSON.parse(v); }catch(e){ return v; } }
+function build(){
+  var out=[];
+  out.push("DIAGNOSI NUOVA - MESSAGGIO NUOVO - "+new Date().toLocaleString());
+  try{
+    var snap=safe(localStorage.getItem("snapshot_ordine_86")||"null");
+    out.push("SNAPSHOT_ORDINE_86: "+String(localStorage.getItem("snapshot_ordine_86")||"null").slice(0,3000));
+    if(snap && snap.cliente){
+      out.push("SNAPSHOT CLIENTE: nome="+(snap.cliente.nome||"")+" cognome="+(snap.cliente.cognome||"")+" telefono="+(snap.cliente.telefono||"")+" email="+(snap.cliente.email||"")+" indirizzo="+(snap.cliente.indirizzo||snap.cliente.via||"")+" cap="+(snap.cliente.cap||"")+" citta="+(snap.cliente.citta||""));
+      out.push("SNAPSHOT TIPO: tipoSpedizione="+(snap.tipoSpedizione||"")+" dataRitiro="+(snap.dataRitiro||"")+" fasciaRitiro="+(snap.fasciaRitiro||""));
+    } else { out.push("SNAPSHOT CLIENTE: nessuno"); }
+    if(snap && Array.isArray(snap.items) && snap.items.length){
+      snap.items.forEach(function(it,i){
+        var p=it.product||it;
+        out.push("SNAPSHOT PRODOTTO "+i+": art="+(it.art||p.art||it.id||p.id||"")+" nome="+(it.nome||p.nome||"")+" colore="+(it.colore||p.colore||"")+" taglia="+(it.taglia||p.taglia||"")+" prezzo="+(it.prezzo||p.prezzo||"")+" qty="+(it.qty||1));
+      });
+    } else { out.push("SNAPSHOT PRODOTTO: nessuno"); }
+  }catch(e){ out.push("SNAPSHOT ERRORE "+e.message); }
+  try{
+    var loc=safe(localStorage.getItem("ordini_locali")||"[]");
+    out.push("ORDINI_LOCALI: "+String(localStorage.getItem("ordini_locali")||"[]").slice(0,3000));
+    if(Array.isArray(loc)&&loc.length){
+      var o=loc[loc.length-1];
+      out.push("ULTIMO ORDINE VUOTO?: id="+(o.id||"")+" cliente=" + JSON.stringify(o.cliente||{}).slice(0,500) + " items=" + JSON.stringify(o.items||[]).slice(0,800));
+    }
+  }catch(e){ out.push("ORDINI ERRORE "+e.message); }
+  try{ out.push("DISPLAY_TOTALI_86: "+String(localStorage.getItem("display_totali_86")||"null").slice(0,1000)); }catch(e){}
+  try{ out.push("ORDINE_VERO_ULTIMO: "+String(localStorage.getItem("ordine_vero_ultimo_86")||"null").slice(0,500)); }catch(e){}
+  try{ out.push("WINDOW_ORDERID: "+(window._orderId86||"")); }catch(e){}
+  out.push("");
+  out.push("DIAGNOSI MESSAGGIO NUOVO:");
+  out.push("Se SNAPSHOT ha nome e prodotto vero, ma ORDINI_LOCALI ultimo ha solo email e Prodotto generico, allora messaggio legge ordine vuoto, non snapshot. Manca Nome, Telefono, Indirizzo, Art., Nome prodotto, Taglia.");
+  out.push("Fix: in showOverlay / grazie.html, se snapshot.cliente.nome c'è, usa snapshot.cliente, anche se ordine vuoto ha email. Se snapshot.items[0].nome != Prodotto, usa snapshot.items.");
+  document.getElementById("out").textContent=out.join("\n");
+  return out.join("\n");
+}
+var txt=build();
+document.getElementById("copyBtn").onclick=function(){ try{ navigator.clipboard.writeText(txt).then(function(){ this.textContent="COPIATO"; }.bind(this)); }catch(e){ var ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); this.textContent="COPIATO"; } };
+</script></body></html>
