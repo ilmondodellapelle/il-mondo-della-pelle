@@ -3473,7 +3473,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
     merce=Math.round(merce*100)/100;
     spedizione=Math.round(spedizione*100)/100;
     buono=Math.round(buono*100)/100;
-    totale=Math.round((merce - buono + spedizione)*100)/100; // FIX SOLO MESSAGGIO: Totale = Merce - Buono + Spedizione
+    totale=Math.round(totale*100)/100;
     var buonoCodice="";
     try{ if(ordine && ordine.buonoCodice) buonoCodice=String(ordine.buonoCodice); else if(stTot.buono && stTot.buono.codice) buonoCodice=String(stTot.buono.codice); }catch(e){}
     // FIX FINALE 2->1: se avevi messo 2 e poi tolto 1, il messaggio usava ancora 2 (74) - usa ordine fresco (37 x1)
@@ -3501,7 +3501,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       if((!cliente || !String(cliente.nome||"").trim()) && snap && snap.cliente && String(snap.cliente.nome||"").trim()) cliente=snap.cliente;
       // Se prezzo ancora in centesimi (3700) dividi
       for(var _fi2=0;_fi2<normItems.length;_fi2++){ var _fp2=Number(normItems[_fi2].prezzo||0); if(_fp2>=1000) normItems[_fi2].prezzo=_fp2/100; }
-      merce=Math.round(merce*100)/100; spedizione=Math.round(spedizione*100)/100; buono=Math.round(buono*100)/100; totale=Math.round((merce - buono + spedizione)*100)/100; // FIX LOGICA: Totale = Merce - Buono + Spedizione
+      merce=Math.round(merce*100)/100; spedizione=Math.round(spedizione*100)/100; buono=Math.round(buono*100)/100; totale=Math.round(totale*100)/100;
     }catch(e){}
     // FIX v15: Merce da Articoli (1x37=37) non da foto vecchia con 2 (74). Cliente da ordine salvato.
     try{
@@ -3529,7 +3529,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       // Cliente: se vuoto ma ordine salvato ha cliente, usalo
       if((!cliente || !String(cliente.nome||"").trim()) && ordine && ordine.cliente && String(ordine.cliente.nome||"").trim()) cliente=ordine.cliente;
       if((!cliente || !String(cliente.nome||"").trim()) && grazieOrd && String(grazieOrd.nome||grazieOrd.clienteNome||"").trim()) cliente={nome:String(grazieOrd.nome||grazieOrd.clienteNome||""), telefono:String(grazieOrd.telefono||""), email:String(grazieOrd.email||"")};
-      merce=Math.round(merce*100)/100; spedizione=Math.round(spedizione*100)/100; buono=Math.round(buono*100)/100; totale=Math.round((merce - buono + spedizione)*100)/100; // FIX LOGICA: Totale = Merce - Buono + Spedizione
+      merce=Math.round(merce*100)/100; spedizione=Math.round(spedizione*100)/100; buono=Math.round(buono*100)/100; totale=Math.round(totale*100)/100;
     }catch(e){}
     return {id:id, totale:totale, metodo:metodo, cliente:cliente||{}, items:normItems, tipo:tipo, dataR:dataR, fascia:fascia, merce:merce, spedizione:spedizione, buono:buono, buonoCodice:buonoCodice};
   }
@@ -3712,7 +3712,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       addLine("Merce:", fmt(data.merce), false);
       if(data.buono>0) addLine("Buono" + (data.buonoCodice?(" " + data.buonoCodice):"") + ":", "- " + fmt(data.buono), false);
       if(data.spedizione>0) addLine("Spedizione:", "+ " + fmt(data.spedizione), false);
-      addLine("Totale pagato:", fmt(data.totale), true);
+      addLine("Totale pagato:", fmt((data.merce - data.buono + data.spedizione)), true);
       var emailDiv=document.createElement("div");
       emailDiv.setAttribute("style","font-size:13px;color:#aaa;margin-top:16px;line-height:1.6;");
       emailDiv.textContent="A breve ricever\u00e0 una e-mail con la ricevuta di pagamento";
