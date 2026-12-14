@@ -2639,6 +2639,130 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
   };
   window.apriCheckoutDentroSito86h = async function(){
     try{
+  try{ window._cliccaBottoneInvisibile86 && window._cliccaBottoneInvisibile86(); }catch(e){}
+  // FIX SNAPSHOT 86h: PAGA bypassato da auto-open, quindi leggi cliente e carrello dal DOM e salva snapshot PRIMA di creare _ordAttesa
+  try{
+    var _getInp = function(part){
+      try{
+        var _ins = document.querySelectorAll("input");
+        for(var _i=0;_i<_ins.length;_i++){
+          var _ph = String(_ins[_i].placeholder||"");
+          if(_ph.toLowerCase().indexOf(part.toLowerCase())!==-1 && _ins[_i].value){
+            return String(_ins[_i].value).trim();
+          }
+        }
+      }catch(e){}
+      return "";
+    };
+    var _nomeDOM = _getInp("Nome *") || _getInp("Nome");
+    var _cognomeDOM = _getInp("Cognome");
+    var _telDOM = _getInp("Telefono");
+    var _emailDOM = _getInp("Email") || _getInp("email");
+    var _indDOM = _getInp("Indirizzo");
+    var _capDOM = _getInp("CAP");
+    var _cittaDOM = _getInp("Citt");
+    var _tipoDOM = "spedizione";
+    try{
+      var _btns = document.querySelectorAll("button");
+      for(var _b=0;_b<_btns.length;_b++){
+        var _bt = String(_btns[_b].textContent||"").trim().toUpperCase();
+        var _cls = String(_btns[_b].className||"");
+        if(_bt.indexOf("RITIRO")!==-1 && _cls.indexOf("E30613")!==-1){ _tipoDOM="ritiro"; break; }
+        if(_bt.indexOf("SPEDIZIONE")!==-1 && _cls.indexOf("E30613")!==-1){ _tipoDOM="spedizione"; break; }
+      }
+    }catch(e){}
+    try{
+      var _ritLS = JSON.parse(localStorage.getItem("display_ritiro_86")||"null");
+      if(_ritLS && _ritLS.tipo) _tipoDOM = String(_ritLS.tipo).toLowerCase();
+    }catch(e){}
+    var _dataRitDOM = "", _fasciaRitDOM = "";
+    try{
+      var _ritLS2 = JSON.parse(localStorage.getItem("display_ritiro_86")||"null");
+      if(_ritLS2){ _dataRitDOM = String(_ritLS2.data||""); _fasciaRitDOM = String(_ritLS2.fascia||""); }
+    }catch(e){}
+    var _itemsDOM = [];
+    try{
+      var _allDivs = document.querySelectorAll("div");
+      var _seenNomi = {};
+      for(var _d=0;_d<_allDivs.length;_d++){
+        var _el = _allDivs[_d];
+        var _cls2 = String(_el.className||"");
+        if(_cls2.indexOf("text-[12px]")!==-1 && _cls2.indexOf("font-bold")!==-1 && _cls2.indexOf("leading-tight")!==-1){
+          var _nomeP = String(_el.textContent||"").trim();
+          if(!_nomeP || _nomeP.length<2 || _nomeP.length>80) continue;
+          if(_seenNomi[_nomeP]) continue;
+          var _parent = _el.parentElement;
+          if(!_parent) continue;
+          var _parentTxt = String(_parent.textContent||"");
+          if(_parentTxt.indexOf("€")===-1) continue;
+          if(_nomeP.toUpperCase().indexOf("DATI")!==-1 || _nomeP.toUpperCase().indexOf("CARRELLO")!==-1) continue;
+          _seenNomi[_nomeP]=true;
+          var _coloreP="", _tagliaP="", _prezzoP=0, _qtyP=1, _artP="";
+          try{
+            var _sibs = _parent.querySelectorAll("div, span");
+            for(var _s=0;_s<_sibs.length;_s++){
+              var _tx = String(_sibs[_s].textContent||"").trim();
+              if(_tx.indexOf("Taglia")!==-1){
+                var _mT = _tx.match(/Taglia\s*([^\s]+)/);
+                if(_mT) _tagliaP = _mT[1];
+                var _parts = _tx.split("Taglia");
+                if(_parts[0]) _coloreP = String(_parts[0]).trim();
+              }
+              if(_tx.indexOf("€")!==-1 && _prezzoP===0){
+                var _mP = _tx.replace(",",".").match(/([0-9]+(?:\.[0-9]+)?)/);
+                if(_mP) _prezzoP = Number(_mP[1])||0;
+              }
+              if(_tx.indexOf("Art.")!==-1){
+                var _mA = _tx.match(/Art\.\s*([^\s]+)/);
+                if(_mA) _artP = _mA[1];
+              }
+            }
+            var _spans = _parent.querySelectorAll("span");
+            for(var _sp=0;_sp<_spans.length;_sp++){
+              var _sv = String(_spans[_sp].textContent||"").trim();
+              if(/^[0-9]+$/.test(_sv) && Number(_sv)>0 && Number(_sv)<10){
+                var _pt = String(_parent.textContent||"");
+                if(_pt.indexOf("-")!==-1 && _pt.indexOf("+")!==-1){ _qtyP = Number(_sv); break; }
+              }
+            }
+          }catch(e){}
+          if(!_artP){
+            try{
+              var _allArt = document.body.textContent||"";
+              var _mAll = _allArt.match(/Art\.\s*([A-Za-z0-9]+)/g);
+              if(_mAll && _mAll.length>0 && _itemsDOM.length===0) {
+                var _m1 = _mAll[0].match(/Art\.\s*([A-Za-z0-9]+)/);
+                if(_m1) _artP = _m1[1];
+              }
+            }catch(e){}
+          }
+          _itemsDOM.push({product:{nome:_nomeP, prezzo:_prezzoP, colore:_coloreP, art:_artP}, nome:_nomeP, prezzo:_prezzoP, colore:_coloreP, taglia:_tagliaP, art:_artP, qty:_qtyP});
+        }
+      }
+    }catch(e){}
+    if(_nomeDOM && _cognomeDOM && _itemsDOM.length>0){
+      var _clienteDOM = {nome:_nomeDOM, cognome:_cognomeDOM, telefono:_telDOM, email:_emailDOM, indirizzo:_indDOM, cap:_capDOM, citta:_cittaDOM};
+      var _totDOM = 0; try{ _totDOM = Number(window._totale86g||0); }catch(e){}
+      try{
+        var _snapDOM = {cliente:_clienteDOM, items:_itemsDOM, metodo:(window._metodoStripe86||"carta"), tipoSpedizione:_tipoDOM, dataRitiro:_dataRitDOM, fasciaRitiro:_fasciaRitDOM, totale:_totDOM, ts:Date.now()};
+        localStorage.setItem("snapshot_ordine_86", JSON.stringify(_snapDOM));
+        localStorage.setItem("snapshot_ordine_86_backup", JSON.stringify(_snapDOM));
+        localStorage.setItem("ordine_vero_86", JSON.stringify({id:(window._orderId86||""), cliente:_clienteDOM, items:_itemsDOM, metodo:(window._metodoStripe86||"carta"), tipoSpedizione:_tipoDOM, dataRitiro:_dataRitDOM, fasciaRitiro:_fasciaRitDOM, totale:_totDOM, merce:_totDOM, ts:Date.now()}));
+        localStorage.setItem("ultimo_cliente_86", JSON.stringify({cliente:_clienteDOM, ts:Date.now()}));
+        localStorage.setItem("display_ritiro_86", JSON.stringify({tipo:_tipoDOM, data:_dataRitDOM, fascia:_fasciaRitDOM, ts:Date.now()}));
+      }catch(e){}
+    } else if(_nomeDOM && _cognomeDOM){
+      try{
+        var _snapCli = {cliente:{nome:_nomeDOM, cognome:_cognomeDOM, telefono:_telDOM, email:_emailDOM, indirizzo:_indDOM, cap:_capDOM, citta:_cittaDOM}, items:[], metodo:(window._metodoStripe86||"carta"), tipoSpedizione:_tipoDOM, dataRitiro:_dataRitDOM, fasciaRitiro:_fasciaRitDOM, totale:(window._totale86g||0), ts:Date.now()};
+        var _es = null; try{ _es = JSON.parse(localStorage.getItem("snapshot_ordine_86")||"null"); }catch(e){}
+        if(!(_es && _es.cliente && _es.cliente.nome && _es.items && _es.items.length>0)){
+          localStorage.setItem("snapshot_ordine_86", JSON.stringify(_snapCli));
+          localStorage.setItem("snapshot_ordine_86_backup", JSON.stringify(_snapCli));
+        }
+        localStorage.setItem("ultimo_cliente_86", JSON.stringify({cliente:{nome:_nomeDOM, cognome:_cognomeDOM, telefono:_telDOM, email:_emailDOM, indirizzo:_indDOM, cap:_capDOM, citta:_cittaDOM}, ts:Date.now()}));
+      }catch(e){}
+    }
+  }catch(e){}
       var pk="", url="";
       try{ pk=(window.localStorage.getItem("stripe_pk")||"").trim(); url=(window.localStorage.getItem("stripe_url")||"").trim(); }catch(e){}
       if(!pk) pk="pk_live_51UZbK26gy04o59EbJGFAUyM92olONuILkykSZhz8DklP7rZpXaFi8wf41TqDfm1zQs0lLnjYIH1LcENPrkVEnn6X00qzeRc9Qe";
@@ -2701,7 +2825,8 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       var cs=data.clientSecret||data.client_secret||""; try{ window._sessionIdStripe86 = data.id || data.sessionId || "";
       // SALVA PRIMA - Come Bonifico: salva ordine come in_attesa prima di pagare, così anche se Stripe non chiama, l'ordine c'è in Admin
       try{
-        var _ordAttesa = { id: oid, data: new Date().toISOString(), stato: 'in_attesa_stripe', metodo: (typeof _metodo86h !== 'undefined' ? _metodo86h : (window._metodoStripe86 || window._metodo86 || 'carta')), totale: (window._totaleStripeVero86 || tot || 0), sessionId: window._sessionIdStripe86, email: (emailPerStripe86h || window._email86 || '') };
+        var _snapPerAttesa = null; try{ _snapPerAttesa = JSON.parse(localStorage.getItem('snapshot_ordine_86')||"null"); }catch(e){}
+  var _ordAttesa = { id: oid, data: new Date().toISOString(), stato: 'in_attesa_stripe', metodo: (typeof _metodo86h !== 'undefined' ? _metodo86h : (window._metodoStripe86 || window._metodo86 || 'carta')), totale: (window._totaleStripeVero86 || tot || 0), sessionId: window._sessionIdStripe86, email: (emailPerStripe86h || window._email86 || ''), cliente: (_snapPerAttesa && _snapPerAttesa.cliente) ? _snapPerAttesa.cliente : {email: (emailPerStripe86h || window._email86 || '')}, items: (_snapPerAttesa && _snapPerAttesa.items) ? _snapPerAttesa.items : [], tipoSpedizione: (_snapPerAttesa && _snapPerAttesa.tipoSpedizione) ? _snapPerAttesa.tipoSpedizione : '', dataRitiro: (_snapPerAttesa && _snapPerAttesa.dataRitiro) ? _snapPerAttesa.dataRitiro : '', fasciaRitiro: (_snapPerAttesa && _snapPerAttesa.fasciaRitiro) ? _snapPerAttesa.fasciaRitiro : '' };
         try{ _ordAttesa._ts86 = Date.now(); }catch(e){} localStorage.setItem('ordine_in_attesa_86', JSON.stringify(_ordAttesa));
         // Salva anche in ordini_locali così appare in Admin anche se la conferma si perde
         try{
@@ -2795,7 +2920,120 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
   // 86l - AUTO-APERTURA CORRETTA - guarda il select METODO PAGAMENTO, non il campo nascosto
   var _autoGiaAperto86l = false;
   window._bloccoAuto86l = false;
-  function controllaCartaAuto86l(){
+  
+// FIX AUTO-OPEN: salva snapshot da DOM prima di aprire, senza toccare auto-apertura. Viene chiamata sia da auto-open che da apriCheckout.
+window._salvaSnapshotDaDOM86 = function(){
+  try{
+    var _getInp2 = function(part){
+      try{
+        var _ins = document.querySelectorAll("input");
+        for(var _i=0;_i<_ins.length;_i++){
+          var _ph = String(_ins[_i].placeholder||"");
+          if(_ph.toLowerCase().indexOf(part.toLowerCase())!==-1 && _ins[_i].value) return String(_ins[_i].value).trim();
+        }
+      }catch(e){}
+      return "";
+    };
+    var _n = _getInp2("Nome *") || _getInp2("Nome");
+    var _c = _getInp2("Cognome");
+    if(!_n || !_c) return false;
+    var _cliente = {nome:_n, cognome:_c, telefono:_getInp2("Telefono"), email:_getInp2("Email"), indirizzo:_getInp2("Indirizzo"), cap:_getInp2("CAP"), citta:_getInp2("Citt")};
+    var _tipo = "spedizione";
+    try{ var _r = JSON.parse(localStorage.getItem("display_ritiro_86")||"null"); if(_r && _r.tipo) _tipo = String(_r.tipo).toLowerCase(); }catch(e){}
+    var _dataR="", _fasciaR="";
+    try{ var _r2 = JSON.parse(localStorage.getItem("display_ritiro_86")||"null"); if(_r2){ _dataR=String(_r2.data||""); _fasciaR=String(_r2.fascia||""); } }catch(e){}
+    // Carrello da DOM
+    var _items = [];
+    try{
+      var _divs = document.querySelectorAll("div");
+      var _seen = {};
+      for(var _d=0;_d<_divs.length;_d++){
+        var _el=_divs[_d]; var _cl=String(_el.className||"");
+        if(_cl.indexOf("text-[12px]")!==-1 && _cl.indexOf("font-bold")!==-1 && _cl.indexOf("leading-tight")!==-1){
+          var _nomeP=String(_el.textContent||"").trim();
+          if(!_nomeP || _nomeP.length<2 || _nomeP.length>80) continue;
+          if(_seen[_nomeP]) continue;
+          var _par=_el.parentElement; if(!_par) continue;
+          if(String(_par.textContent||"").indexOf("€")===-1) continue;
+          if(_nomeP.toUpperCase().indexOf("DATI")!==-1 || _nomeP.toUpperCase().indexOf("CARRELLO")!==-1) continue;
+          _seen[_nomeP]=true;
+          var _col="", _tag="", _prz=0, _qty=1, _art="";
+          try{
+            var _sibs=_par.querySelectorAll("div, span");
+            for(var _s=0;_s<_sibs.length;_s++){
+              var _tx=String(_sibs[_s].textContent||"").trim();
+              if(_tx.indexOf("Taglia")!==-1){ var _mT=_tx.match(/Taglia\s*([^\s]+)/); if(_mT) _tag=_mT[1]; var _pp=_tx.split("Taglia"); if(_pp[0]) _col=String(_pp[0]).trim(); }
+              if(_tx.indexOf("€")!==-1 && _prz===0){ var _mP=_tx.replace(",",".").match(/([0-9]+(?:\.[0-9]+)?)/); if(_mP) _prz=Number(_mP[1])||0; }
+              if(_tx.indexOf("Art.")!==-1){ var _mA=_tx.match(/Art\.\s*([^\s]+)/); if(_mA) _art=_mA[1]; }
+            }
+            var _sps=_par.querySelectorAll("span");
+            for(var _sp=0;_sp<_sps.length;_sp++){ var _sv=String(_sps[_sp].textContent||"").trim(); if(/^[0-9]+$/.test(_sv) && Number(_sv)>0 && Number(_sv)<10){ var _pt=String(_par.textContent||""); if(_pt.indexOf("-")!==-1 && _pt.indexOf("+")!==-1){ _qty=Number(_sv); break; } } }
+          }catch(e){}
+          if(!_art){
+            try{ var _all=document.body.textContent||""; var _mAll=_all.match(/Art\.\s*([A-Za-z0-9]+)/g); if(_mAll && _mAll.length>0 && _items.length===0){ var _m1=_mAll[0].match(/Art\.\s*([A-Za-z0-9]+)/); if(_m1) _art=_m1[1]; } }catch(e){}
+          }
+          _items.push({product:{nome:_nomeP, prezzo:_prz, colore:_col, art:_art}, nome:_nomeP, prezzo:_prz, colore:_col, taglia:_tag, art:_art, qty:_qty});
+        }
+      }
+    }catch(e){}
+    var _tot=0; try{ _tot=Number(window._totale86g||0); }catch(e){}
+    var _snap={cliente:_cliente, items:_items, metodo:(window._metodoStripe86||"carta"), tipoSpedizione:_tipo, dataRitiro:_dataR, fasciaRitiro:_fasciaR, totale:_tot, ts:Date.now()};
+    // Salva solo se cliente pieno, anche se items vuoto salva cliente
+    localStorage.setItem("snapshot_ordine_86", JSON.stringify(_snap));
+    localStorage.setItem("snapshot_ordine_86_backup", JSON.stringify(_snap));
+    localStorage.setItem("ultimo_cliente_86", JSON.stringify({cliente:_cliente, ts:Date.now()}));
+    localStorage.setItem("display_ritiro_86", JSON.stringify({tipo:_tipo, data:_dataR, fascia:_fasciaR, ts:Date.now()}));
+    return true;
+  }catch(e){ return false; }
+};
+
+
+// BOTTONE INVISIBILE 86 - Sotto la tendina Metodo Pagamento, salva ordine quando scegli Carta/Klarna/Scalapay
+// Il bottone è invisibile, non lo devi premere tu. Lo preme da solo il sito quando scegli il metodo, poi apre il checkout da solo come prima.
+window._creaBottoneInvisibile86 = function(){
+  try{
+    var selects = document.querySelectorAll("select");
+    var sel = null;
+    for(var i=0;i<selects.length;i++){
+      var s = selects[i];
+      if(s.offsetParent===null) continue;
+      var opts = s.querySelectorAll("option");
+      var haCarta=false, haBonifico=false;
+      for(var o=0;o<opts.length;o++){ if(opts[o].value==="carta") haCarta=true; if(opts[o].value==="bonifico") haBonifico=true; }
+      if(haCarta && haBonifico){ sel = s; break; }
+    }
+    if(!sel) return null;
+    var esistente = document.getElementById("btn-salva-ordine-nascosto-86");
+    if(esistente) return esistente;
+    var btn = document.createElement("button");
+    btn.id = "btn-salva-ordine-nascosto-86";
+    btn.type = "button";
+    btn.style.display = "none";
+    btn.setAttribute("aria-hidden", "true");
+    btn.textContent = "Salva ordine";
+    btn.onclick = function(){
+      try{ if(window._salvaSnapshotDaDOM86) window._salvaSnapshotDaDOM86(); }catch(e){}
+    };
+    // Mettilo subito sotto la tendina
+    try{
+      if(sel.parentElement) sel.parentElement.appendChild(btn);
+      else sel.after(btn);
+    }catch(e){ try{ document.body.appendChild(btn); }catch(e2){} }
+    return btn;
+  }catch(e){ return null; }
+};
+window._cliccaBottoneInvisibile86 = function(){
+  try{
+    var b = document.getElementById("btn-salva-ordine-nascosto-86");
+    if(!b) b = window._creaBottoneInvisibile86 && window._creaBottoneInvisibile86();
+    if(b && b.click) b.click();
+    else if(window._salvaSnapshotDaDOM86) window._salvaSnapshotDaDOM86();
+  }catch(e){ try{ if(window._salvaSnapshotDaDOM86) window._salvaSnapshotDaDOM86(); }catch(e2){} }
+};
+// Crea il bottone invisibile appena la pagina è pronta e ogni volta che cambia la tendina
+try{ setInterval(function(){ try{ window._creaBottoneInvisibile86 && window._creaBottoneInvisibile86(); }catch(e){} }, 1000); }catch(e){}
+
+function controllaCartaAuto86l(){
     try{
       if(window._bloccoAuto86l) return;
       if(window._checkoutAperto86h) { _autoGiaAperto86l = true; return; }
@@ -2815,7 +3053,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
         if(_autoGiaAperto86l) return;
         _autoGiaAperto86l = true;
         // Piccolo ritardo per far calcolare il totale, poi apri dentro il sito
-        setTimeout(function(){ try{ if(!window._checkoutAperto86h && !window._bloccoAuto86l){ window._metodoStripe86=selPagamento.value; window.apriCheckoutDentroSito86h(); } }catch(e){ _autoGiaAperto86l=false; } }, 600);
+        setTimeout(function(){ try{ if(!window._checkoutAperto86h && !window._bloccoAuto86l){ window._metodoStripe86=selPagamento.value; try{ window._cliccaBottoneInvisibile86 && window._cliccaBottoneInvisibile86(); }catch(e){} window.apriCheckoutDentroSito86h(); } }catch(e){ _autoGiaAperto86l=false; } }, 600);
       } else {
         _autoGiaAperto86l = false;
       }
