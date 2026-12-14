@@ -2718,9 +2718,8 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       try{ var c3=document.getElementById("embedded-checkout-86h"); if(c3) c3.innerHTML=""; }catch(e){}
       await new Promise(function(res){ setTimeout(res, 50); });
       try{ if(window._riprendiCheckout86 && window._sessioneDaRiprendere86){ cs = window._sessioneDaRiprendere86; if(window._sessionIdDaRiprendere86) window._sessionIdStripe86 = window._sessionIdDaRiprendere86; window._eraResume86 = true; window._riprendiCheckout86 = false; try{ localStorage.removeItem('clientSecretStripe86'); }catch(e){} } }catch(e){} var checkout=await stripe.initEmbeddedCheckout({clientSecret:cs, onComplete:async function(){ try{ if(window._polling86m) clearInterval(window._polling86m); }catch(e){} try{ window._pagamentoFatto86i=true;
+    // FIX v33: vai SUBITO a grazie.html, senza aspettare fetch Stripe - il totale 0.50 lo ricostruisce grazie.html da display_totali / ordini_locali
     try{ localStorage.setItem("pagamentoFatto86","1"); }catch(e){}
-    // FIX MAIL+SCALA solo se pagato: prima di andare a Grazie, salva come Nuovo + mail + scala con la stessa funzione di Bonifico. Mai in Verifica. Una sola volta per id.
-    try{ if(window._giPaga86){ try{ await window._giPaga86(); }catch(e){} } }catch(e){}
     try{ var _oid=""; try{ var _attG=JSON.parse(localStorage.getItem("ordine_in_attesa_86")||"null"); if(_attG && _attG.id) _oid=String(_attG.id); }catch(e){} var _base=window.location.origin+window.location.pathname.replace("index.html","").replace("index",""); window.location.href=_base+"grazie.html"+(_oid?("?ordine="+_oid):""); return; }catch(e){}
      
     // FIX VELOCE v29: mostra messaggio SUBITO da display_totali (0.50), senza aspettare Stripe - non bloccare su fetch
@@ -2984,71 +2983,6 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
         }catch(e){}
         // Prova anche a salvare su Firebase se la funzione del sito e' disponibile, altrimenti resta in locale e Admin lo vede lo stesso
         try{ if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_ordine); }catch(e){}
-        // FIX MAIL+SCALA solo se pagato: Verifica = prova, niente mail e niente scala. Pagato = Nuovo + mail + scala. Una sola volta per id.
-        try{
-          var _keyMS = "email_stock_fatto_"+String(_idFinale);
-          var _giaMS = ""; try{ _giaMS = localStorage.getItem(_keyMS)||""; }catch(e){}
-          var _clientePienoMS = _cliente && String(_cliente.nome||"").trim();
-          var _itemsVeriMS = _items && Array.isArray(_items) && _items.length && String(_items[0].nome||"")!=="Prodotto" && String(_items[0].nome||"")!=="";
-          if(!_giaMS && _clientePienoMS && _itemsVeriMS){
-            try{ localStorage.setItem(_keyMS,"1"); }catch(e){}
-            // MAIL via EmailJS - stessi dati di PAGA Bonifico
-            try{
-              var _mandaMailMS = function(){
-                try{
-                  var _ej = window.emailjs; if(!_ej || !_ej.send) return;
-                  try{ if(_ej.init) _ej.init("SrFV2E2suepSHhRQn"); }catch(e){}
-                  var _qMS = {order_id: String(_idFinale), name: String((_cliente.nome||"")+" "+(_cliente.cognome||"")).trim(), phone: _cliente.telefono||"", email: _cliente.email||"", address: _cliente.indirizzo||"", zip: _cliente.cap||"", city: _cliente.citta||"", total: String(Number(totaleStripe||0)), payment: (metodoStripe||_metodoAtt||"carta")};
-                  _ej.send("service_wvmz62e","template_wa6ziap",_qMS).catch(function(){});
-                }catch(e){}
-              };
-              if(window.emailjs && window.emailjs.send){ _mandaMailMS(); } else { var _sMS=document.createElement("script"); _sMS.src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"; _sMS.onload=_mandaMailMS; _sMS.onerror=function(){}; document.head.appendChild(_sMS); }
-            }catch(e){}
-            // SCALA stock via Firebase - toglie qty dalla taglia comprata, mai in Verifica
-            try{
-              var _scalaMS = function(){
-                try{
-                  if(!window.firebase) return;
-                  if(!window.firebase.apps || window.firebase.apps.length===0){ try{ window.firebase.initializeApp({apiKey:"AIzaSyBabZpRL9LApSZpP9CubWDc98a-JZIdlcA",authDomain:"il-mondo-della-pelle.firebaseapp.com",projectId:"il-mondo-della-pelle",storageBucket:"il-mondo-della-pelle.firebasestorage.app",messagingSenderId:"1080937087626",appId:"1:1080937087626:web:3f7c9e5e6a3b8d2c1e0f"}); }catch(e){} }
-                  var _dbMS = window.firebase.firestore();
-                  var _jcMS = function(r){ return String(r||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||String(Date.now()); };
-                  _items.forEach(function(_itMS){
-                    try{
-                      var _nomeMS = String(_itMS.nome||""); if(!_nomeMS || _nomeMS==="Prodotto") return;
-                      var _docMS = _jcMS(_nomeMS);
-                      _dbMS.collection("prodotti").doc(_docMS).get().then(function(_doc){
-                        try{
-                          if(!_doc.exists) return;
-                          var _dMS = _doc.data()||{};
-                          var _qtyMS = Number(_itMS.qty||1)||1;
-                          var _tagMS = String(_itMS.taglia||"");
-                          if(Array.isArray(_dMS.taglieQuantita) && _dMS.taglieQuantita.length){
-                            var _newTQ = _dMS.taglieQuantita.map(function(e){ return Object.assign({}, e); });
-                            var _trovMS = false;
-                            for(var _k=0;_k<_newTQ.length;_k++){ if(String(_newTQ[_k].taglia||"")===_tagMS){ _newTQ[_k].qty = Math.max(0, Number(_newTQ[_k].qty||0) - _qtyMS); _trovMS = true; break; } }
-                            if(!_trovMS) return;
-                            var _totMS = _newTQ.reduce(function(a,e){ return a + Math.max(0, Number(e.qty||0)||0); }, 0);
-                            var _esaMS = _totMS<=0;
-                            var _dispMS = _esaMS ? "0 - ESAURITO" : (_totMS===1 ? "1 pezzo" : _totMS+" pezzi");
-                            _dbMS.collection("prodotti").doc(_docMS).set({disponibilita:_dispMS, esaurito:_esaMS, quantita:_totMS, stock:_totMS, disponibilitaQty:_totMS, taglieQuantita:_newTQ, taglia:_newTQ.map(function(x){ return x.taglia; }).join(", "), ultimoAggiornamento:new Date().toISOString()}, {merge:true}).catch(function(){});
-                          } else {
-                            var _curMS = Number(_dMS.quantita!=null ? _dMS.quantita : 0);
-                            if(!_curMS){ var _mMS = String(_dMS.disponibilita||"").match(/\d+/); if(_mMS) _curMS = parseInt(_mMS[0],10)||0; }
-                            var _d2MS = Math.max(0, _curMS - _qtyMS);
-                            var _esa2MS = _d2MS<=0;
-                            var _disp2MS = _esa2MS ? "0 - ESAURITO" : (_d2MS===1 ? "1 pezzo" : _d2MS+" pezzi");
-                            _dbMS.collection("prodotti").doc(_docMS).set({disponibilita:_disp2MS, esaurito:_esa2MS, quantita:_d2MS, stock:_d2MS, disponibilitaQty:_d2MS, ultimoAggiornamento:new Date().toISOString()}, {merge:true}).catch(function(){});
-                          }
-                        }catch(e){}
-                      }).catch(function(){});
-                    }catch(e){}
-                  });
-                }catch(e){}
-              };
-              if(window.firebase && window.firebase.firestore){ _scalaMS(); } else { var _fMS=document.createElement("script"); _fMS.src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"; _fMS.onload=function(){ var _f2MS=document.createElement("script"); _f2MS.src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"; _f2MS.onload=_scalaMS; document.head.appendChild(_f2MS); }; document.head.appendChild(_fMS); }
-            }catch(e){}
-          }
-        }catch(e){}
         mostraGraziePersistente86(_idFinale, Number(totaleStripe||0), (metodoStripe || _metodoAtt), (_cliente && _cliente.email ? _cliente.email : _emailAtt));
         try{ localStorage.setItem('pagamentoFatto86','1'); window._pagamentoFatto86i = true; window._totaleStripeVero86 = Number(totaleStripe||0); if(metodoStripe) window._metodoStripe86 = metodoStripe; }catch(e){}
         return true;
