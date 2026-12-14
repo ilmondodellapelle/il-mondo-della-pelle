@@ -51,13 +51,14 @@
     var elCli = document.getElementById("datiCliente"); if(elCli) elCli.innerHTML = h;
     {
       var hp = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Prodotto</div>";
-      if(!(o.items && Array.isArray(o.items) && o.items.length)){
-        var totFb = Number(o.totale||o.merce||0);
-        hp += "<div class='row'><span>Prodotto</span><b>"+fmt(totFb)+"</b></div>";
+      /* MESSAGGIO SOLO: mai mostrare Prodotto generico 50,00 se items vuoto o finto */
+      if(!(o.items && Array.isArray(o.items) && o.items.length) || !isProdottoVero(o.items)){
+        hp += "<div class='row'><span>Prodotto: vedi dettaglio in Admin</span><b></b></div>";
       } else {
       o.items.forEach(function(it){
         var p = it.product || it;
-        var ar = String(it.art || p.art || it.id || p.id || "").trim();
+        /* MESSAGGIO SOLO: Art. dinamico da art, mai fisso, mai da id se art manca */
+        var ar = String(it.art || p.art || "").trim();
         var nm = String(it.nome || p.nome || it.name || "Prodotto");
         var co = String(it.colore || p.colore || "");
         var tg = String(it.taglia || p.taglia || "");
@@ -75,16 +76,33 @@
     }catch(e){}
   }
   function getSnap(){
-    // FIX diagnosi: snapshot vince su ordine vuoto, anche se ordine vuoto ha email o Prodotto
+    /* MESSAGGIO SOLO, DOPO PAGAMENTO: snapshot vero vince su ordine vuoto con solo email o Prodotto */
     try{
-      var keys=["ordine_vero_86","snapshot_ordine_86","snapshot_ordine_86_backup","ordine_vero_ultimo_86"];
+      var keys=["snapshot_ordine_86","snapshot_ordine_86_backup","ordine_vero_86","ordine_vero_ultimo_86"];
       for(var i=0;i<keys.length;i++){
         try{
           var v=JSON.parse(localStorage.getItem(keys[i])||"null");
-          if(v && v.cliente && v.cliente.nome) return v;
-          if(v && v.cliente && v.cliente.nome && v.items) return v;
+          if(v && v.cliente && String(v.cliente.nome||"").trim()) return v;
         }catch(e){}
       }
+      /* MESSAGGIO SOLO: se snapshot null, prova ultimo cliente e ordini_locali con cliente pieno */
+      try{
+        var uc=JSON.parse(localStorage.getItem("ultimo_cliente_86")||"null");
+        if(uc && uc.cliente && String(uc.cliente.nome||"").trim()){
+          var base={cliente:uc.cliente, items:[], tipoSpedizione:"", dataRitiro:"", fasciaRitiro:""};
+          try{ var bk=JSON.parse(localStorage.getItem("snapshot_ordine_86_backup")||"null"); if(bk && bk.items) base.items=bk.items; if(bk && bk.tipoSpedizione) base.tipoSpedizione=bk.tipoSpedizione; }catch(e){}
+          return base;
+        }
+      }catch(e){}
+      try{
+        var arrL=JSON.parse(localStorage.getItem("ordini_locali")||"[]");
+        if(Array.isArray(arrL)){
+          for(var li=arrL.length-1;li>=0;li--){
+            var oo=arrL[li];
+            if(oo && oo.cliente && String(oo.cliente.nome||"").trim()) return oo;
+          }
+        }
+      }catch(e){}
       // Anche dentro ordine_vero_<id>
       try{
         var idU=getId();
@@ -97,18 +115,20 @@
     return null;
   }
   function isProdottoVero(items){
+    /* MESSAGGIO SOLO: vero se nome != Prodotto e ha Art. dinamico, mai fisso */
     if(!items || !Array.isArray(items) || !items.length) return false;
     var it=items[0]; var pp=it.product||it;
     var nm=String(it.nome||pp.nome||"");
-    var ar=String(it.art||pp.art||"");
-    return nm && nm!=="Prodotto" && ar!=="";
+    var ar=String(it.art||pp.art||it.id||pp.id||"");
+    if(nm==="Prodotto" || nm==="") return false;
+    return ar!=="" && ar!=="Prodotto";
   }
   function mergeSnapFirebase(snap, fb){
     if(!snap) return fb;
     if(!fb) return snap;
     var o={};
-    // Cliente: se snapshot ha nome, usa snapshot.cliente anche se Firebase ha email
-    if(snap.cliente && snap.cliente.nome) o.cliente=snap.cliente;
+    /* MESSAGGIO SOLO: se snapshot ha nome, usa snapshot.cliente anche se fb vuoto ha solo email */
+    if(snap.cliente && String(snap.cliente.nome||"").trim()) o.cliente=snap.cliente;
     else o.cliente=fb.cliente||snap.cliente||{};
     // Se snapshot ha solo email ma Firebase ha nome, usa Firebase (non succede mai con vuoto)
     if(!o.cliente.nome && fb.cliente && fb.cliente.nome) o.cliente=fb.cliente;
@@ -151,8 +171,9 @@
     }
     // Se snapshot è null e non c'è id in URL, mostra comunque _ordAttesa così il messaggio esce almeno
     if(!idUrl){
-      var att0=getAttesa(); if(att0) render(att0, att0.id);
-      else { var loc0=getLocali(null); if(loc0) render(loc0, loc0.id); }
+      /* MESSAGGIO SOLO: locali con cliente pieno prima di attesa vuoto */
+      var loc0=getLocali(null); if(loc0 && loc0.cliente && String(loc0.cliente.nome||'').trim()) render(loc0, loc0.id);
+      else { var att0=getAttesa(); if(att0) render(att0, att0.id); else if(loc0) render(loc0, loc0.id); }
       return;
     }
     try{

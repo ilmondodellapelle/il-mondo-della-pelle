@@ -1,4 +1,3 @@
-<!-- SISTEMATO TUTTO - FIX DIAGNOSI NUOVA + DIAGNOSI PERFETTA - 1) Primo _ordAttesa non sovrascrive piu snapshot con Prodotto, non usa Date.now 2) Secondo _ordAttesa non pusha vuoto 3) _ordVero34 non pusha vuoto 4) Messaggio: se Prodotto generico usa snapshot con Art. dinamico 5) Scala solo su ordine vero perche vuoto non entra in Admin -->
 <!-- FIX45 SOLO MAIL KLARNA - Base FIX44 - Solo Klarna e Scalapay non chiedono mail nel sito, mail dentro Stripe come Carta -->
 <!-- FIX44 SOLO TOTALE SCALAPAY - Base FIX43 - Solo totale trova anche TOTALE € dal carrello, niente altro -->
 <!-- FIX43 SOLO AUTO-SCALAPAY - Base FIX41 - Solo Scalapay si apre da sola come Carta e Klarna, niente altro -->
@@ -2310,9 +2309,9 @@ STORIE VERE.`),[ba,Yk]=y.useState("Resi e cambi entro 14 giorni dal ricevimento.
 let _gestisciFallimento=async(_msg,_totPerCheckout,_tecnico)=>{setOrdInCorso(!1);M(_msg,"err");try{window._stripeTentativi=0}catch{}return};
 let _apriRiserva=()=>{};if(_pk&&_url&&window.Stripe){setOrdInCorso(!0);try{let _isStripe11a=(uu!=="bonifico"&&uu!=="contrassegno"&&uu!=="negozio"&&uu!=="cash"&&uu!=="cod");let _sb2=_isStripe11a?0:(BuonoApplicato?Math.min(BuonoApplicato.tipo==="%"?gr*BuonoApplicato.valore/100:BuonoApplicato.valore,gr):0);let _tot=gr-_sb2+(Pt.find((V)=>V.id===uu)?.costoExtra?Number(Pt.find((V)=>V.id===uu)?.costoExtraValore||0):0);let _stripe=window.Stripe(_pk);let _clientSecret="";if(uu==="carta"){if(window._pagamentoFatto86i){ try{setOrdInCorso(!1);}catch(e){} /* pagamento già fatto dentro il sito, ora salva solo l'ordine senza ripagare */ } else { try{setOrdInCorso(!1);}catch(e){} try{window._totale86g=_tot;window._metodoStripe86="carta";try{localStorage.setItem("snapshot_ordine_86", JSON.stringify({cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, ts:Date.now()})); try{ localStorage.setItem("ordine_vero_86", JSON.stringify({id: window._orderId86||"", cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, merce:gr, ts:Date.now()})); }catch(e){}; 
     // FIX v34: salva ordine VERO in Firebase come in_attesa, con articoli e cliente veri, prima di aprire Stripe - se cliente non paga resta in_attesa, se paga diventa Nuovo
-    try{ var _oid34 = String(100000+(Date.now()%900000)); window._orderId86=_oid34; var _itFix34=(Array.isArray(it)&&it.length>0)?it:null; var _fFix34=(F&&F.nome)?F:null; try{ if(!_itFix34||!_fFix34){ var _locP34=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); for(var _pi34=_locP34.length-1;_pi34>=0;_pi34--){ var _c34=_locP34[_pi34]; if(_c34&&Array.isArray(_c34.items)&&_c34.items.length>0&&_c34.cliente&&_c34.cliente.nome){ if(!_itFix34) _itFix34=_c34.items; if(!_fFix34) _fFix34=_c34.cliente; break; } } } }catch(e){} try{ if(!_fFix34 || !_itFix34 || (Array.isArray(_itFix34)&&_itFix34.length===1&&String(_itFix34[0].nome||"")==="Prodotto")){ var _snapRec=null; try{ _snapRec=JSON.parse(localStorage.getItem("snapshot_ordine_86")||"null"); }catch(e){} if(_snapRec && _snapRec.cliente && _snapRec.cliente.nome){ if(!_fFix34) _fFix34=_snapRec.cliente; } if(_snapRec && Array.isArray(_snapRec.items) && _snapRec.items.length && String(_snapRec.items[0].nome||"")!=="Prodotto"){ if(!_itFix34 || (Array.isArray(_itFix34)&&_itFix34.length===1&&String(_itFix34[0].nome||"")==="Prodotto")) _itFix34=_snapRec.items; } var _ucRec=null; try{ _ucRec=JSON.parse(localStorage.getItem("ultimo_cliente_86")||"null"); }catch(e){} if(_ucRec && _ucRec.cliente && _ucRec.cliente.nome && !_fFix34) _fFix34=_ucRec.cliente; } }catch(e){} if(!_itFix34) _itFix34=it; if(!_fFix34) _fFix34=F; var _ordVero34={id:_oid34, data:new Date().toISOString(), cliente:_fFix34, items:_itFix34, totale:gr, merce:gr, buonoImporto:0, costoExtra:0, metodo:uu, metodoPagamento:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, stato:"in_attesa_stripe", sessionId:window._sessionIdStripe86||""}; try{ localStorage.setItem("ordine_in_attesa_86", JSON.stringify(Object.assign({}, _ordVero34, {_ts86:Date.now()}))); }catch(e){} /* SISTEMATO TUTTO _ordVero34: MAI pushare vuoto in Admin/Firebase, mai scalare su vuoto. Solo se cliente.nome + items veri e non Prodotto */ try{ var _cli34=_ordVero34.cliente||null; var _it34=Array.isArray(_ordVero34.items)?_ordVero34.items:[]; var _n034=_it34.length?String(_it34[0].nome||(_it34[0].product&&_it34[0].product.nome)||""):""; var _ok34=_cli34 && String(_cli34.nome||"").trim() && _it34.length>0 && _n034!=="Prodotto" && _n034!=="Scarpe" && _n034!==""; if(_ok34){ var _loc34=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); _loc34.push(_ordVero34); localStorage.setItem("ordini_locali", JSON.stringify(_loc34)); if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_ordVero34); } }catch(e){} }catch(e){}; try{ localStorage.setItem("display_totali_86", JSON.stringify({totale86g:gr, totaleStripeVero:_tot, buono:Math.max(0, Math.round((gr-_tot)*100)/100), ts:Date.now()})); }catch(e){} try{ localStorage.setItem("display_ritiro_86", JSON.stringify({tipo:tipoSped, data:dataRitiro, fascia:fasciaRitiro, ts:Date.now()})); }catch(e){} try{ window._totaleStripeVero86=_tot; }catch(e){}; try{ localStorage.setItem("snapshot_ordine_86_backup", JSON.stringify({cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, ts:Date.now()})); }catch(e){}; try{ localStorage.setItem("ultimo_cliente_86", JSON.stringify({id:Date.now(), cliente:F, ts:Date.now()})); }catch(e){}}catch(e){}window.apriCheckoutDentroSito86h&&window.apriCheckoutDentroSito86h();}catch(e){M("Non è stato possibile aprire il pagamento dentro il sito, riprova","err");} return; }}else if(uu==="klarna"||uu==="scalapay"){if(window._pagamentoFatto86i){ try{setOrdInCorso(!1);}catch(e){} } else { try{setOrdInCorso(!1);}catch(e){} try{window._totale86g=_tot;window._metodoStripe86=uu;try{localStorage.setItem("snapshot_ordine_86", JSON.stringify({cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, ts:Date.now()})); try{ localStorage.setItem("ordine_vero_86", JSON.stringify({id: window._orderId86||"", cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, merce:gr, ts:Date.now()})); }catch(e){}; 
+    try{ var _oid34 = String(100000+(Date.now()%900000)); window._orderId86=_oid34; var _itFix34=(Array.isArray(it)&&it.length>0)?it:null; var _fFix34=(F&&F.nome)?F:null; try{ if(!_itFix34||!_fFix34){ var _locP34=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); for(var _pi34=_locP34.length-1;_pi34>=0;_pi34--){ var _c34=_locP34[_pi34]; if(_c34&&Array.isArray(_c34.items)&&_c34.items.length>0&&_c34.cliente&&_c34.cliente.nome){ if(!_itFix34) _itFix34=_c34.items; if(!_fFix34) _fFix34=_c34.cliente; break; } } } }catch(e){} if(!_itFix34) _itFix34=it; if(!_fFix34) _fFix34=F; var _ordVero34={id:_oid34, data:new Date().toISOString(), cliente:_fFix34, items:_itFix34, totale:gr, merce:gr, buonoImporto:0, costoExtra:0, metodo:uu, metodoPagamento:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, stato:"in_attesa_stripe", sessionId:window._sessionIdStripe86||""}; try{ localStorage.setItem("ordine_in_attesa_86", JSON.stringify(Object.assign({}, _ordVero34, {_ts86:Date.now()}))); }catch(e){} try{ var _loc34=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); _loc34.push(_ordVero34); localStorage.setItem("ordini_locali", JSON.stringify(_loc34)); }catch(e){} try{ if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_ordVero34); }catch(e){} }catch(e){}; try{ localStorage.setItem("display_totali_86", JSON.stringify({totale86g:gr, totaleStripeVero:_tot, buono:Math.max(0, Math.round((gr-_tot)*100)/100), ts:Date.now()})); }catch(e){} try{ localStorage.setItem("display_ritiro_86", JSON.stringify({tipo:tipoSped, data:dataRitiro, fascia:fasciaRitiro, ts:Date.now()})); }catch(e){} try{ window._totaleStripeVero86=_tot; }catch(e){}; try{ localStorage.setItem("snapshot_ordine_86_backup", JSON.stringify({cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, ts:Date.now()})); }catch(e){}; try{ localStorage.setItem("ultimo_cliente_86", JSON.stringify({id:Date.now(), cliente:F, ts:Date.now()})); }catch(e){}}catch(e){}window.apriCheckoutDentroSito86h&&window.apriCheckoutDentroSito86h();}catch(e){M("Non è stato possibile aprire il pagamento dentro il sito, riprova","err");} return; }}else if(uu==="klarna"||uu==="scalapay"){if(window._pagamentoFatto86i){ try{setOrdInCorso(!1);}catch(e){} } else { try{setOrdInCorso(!1);}catch(e){} try{window._totale86g=_tot;window._metodoStripe86=uu;try{localStorage.setItem("snapshot_ordine_86", JSON.stringify({cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, ts:Date.now()})); try{ localStorage.setItem("ordine_vero_86", JSON.stringify({id: window._orderId86||"", cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, merce:gr, ts:Date.now()})); }catch(e){}; 
     // FIX v34: salva ordine VERO in Firebase come in_attesa, con articoli e cliente veri, prima di aprire Stripe - se cliente non paga resta in_attesa, se paga diventa Nuovo
-    try{ var _oid34 = String(100000+(Date.now()%900000)); window._orderId86=_oid34; var _itFix34b=(Array.isArray(it)&&it.length>0)?it:null; var _fFix34b=(F&&F.nome)?F:null; try{ if(!_itFix34b||!_fFix34b){ var _locP34b=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); for(var _pi34b=_locP34b.length-1;_pi34b>=0;_pi34b--){ var _c34b=_locP34b[_pi34b]; if(_c34b&&Array.isArray(_c34b.items)&&_c34b.items.length>0&&_c34b.cliente&&_c34b.cliente.nome){ if(!_itFix34b) _itFix34b=_c34b.items; if(!_fFix34b) _fFix34b=_c34b.cliente; break; } } } }catch(e){} try{ if(!_fFix34b || !_itFix34b || (Array.isArray(_itFix34b)&&_itFix34b.length===1&&String(_itFix34b[0].nome||"")==="Prodotto")){ var _snapRec=null; try{ _snapRec=JSON.parse(localStorage.getItem("snapshot_ordine_86")||"null"); }catch(e){} if(_snapRec && _snapRec.cliente && _snapRec.cliente.nome){ if(!_fFix34b) _fFix34b=_snapRec.cliente; } if(_snapRec && Array.isArray(_snapRec.items) && _snapRec.items.length && String(_snapRec.items[0].nome||"")!=="Prodotto"){ if(!_itFix34b || (Array.isArray(_itFix34b)&&_itFix34b.length===1&&String(_itFix34b[0].nome||"")==="Prodotto")) _itFix34b=_snapRec.items; } var _ucRec=null; try{ _ucRec=JSON.parse(localStorage.getItem("ultimo_cliente_86")||"null"); }catch(e){} if(_ucRec && _ucRec.cliente && _ucRec.cliente.nome && !_fFix34b) _fFix34b=_ucRec.cliente; } }catch(e){} if(!_itFix34b) _itFix34b=it; if(!_fFix34b) _fFix34b=F; var _ordVero34={id:_oid34, data:new Date().toISOString(), cliente:_fFix34b, items:_itFix34b, totale:gr, merce:gr, buonoImporto:0, costoExtra:0, metodo:uu, metodoPagamento:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, stato:"in_attesa_stripe", sessionId:window._sessionIdStripe86||""}; try{ localStorage.setItem("ordine_in_attesa_86", JSON.stringify(Object.assign({}, _ordVero34, {_ts86:Date.now()}))); }catch(e){} /* SISTEMATO TUTTO _ordVero34: MAI pushare vuoto in Admin/Firebase, mai scalare su vuoto. Solo se cliente.nome + items veri e non Prodotto */ try{ var _cli34=_ordVero34.cliente||null; var _it34=Array.isArray(_ordVero34.items)?_ordVero34.items:[]; var _n034=_it34.length?String(_it34[0].nome||(_it34[0].product&&_it34[0].product.nome)||""):""; var _ok34=_cli34 && String(_cli34.nome||"").trim() && _it34.length>0 && _n034!=="Prodotto" && _n034!=="Scarpe" && _n034!==""; if(_ok34){ var _loc34=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); _loc34.push(_ordVero34); localStorage.setItem("ordini_locali", JSON.stringify(_loc34)); if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_ordVero34); } }catch(e){} }catch(e){}; try{ localStorage.setItem("display_totali_86", JSON.stringify({totale86g:gr, totaleStripeVero:_tot, buono:Math.max(0, Math.round((gr-_tot)*100)/100), ts:Date.now()})); }catch(e){} try{ localStorage.setItem("display_ritiro_86", JSON.stringify({tipo:tipoSped, data:dataRitiro, fascia:fasciaRitiro, ts:Date.now()})); }catch(e){} try{ window._totaleStripeVero86=_tot; }catch(e){}; try{ localStorage.setItem("snapshot_ordine_86_backup", JSON.stringify({cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, ts:Date.now()})); }catch(e){}; try{ localStorage.setItem("ultimo_cliente_86", JSON.stringify({id:Date.now(), cliente:F, ts:Date.now()})); }catch(e){}}catch(e){}window.apriCheckoutDentroSito86h&&window.apriCheckoutDentroSito86h();}catch(e){M("Non è stato possibile aprire il pagamento, riprova","err");} return; }}try{window._stripeTentativi=0}catch{};M("Pagamento Stripe riuscito ✅","ok")}catch(_e){await _gestisciFallimento("Problema tecnico, apro Stripe di riserva: "+(_e?.message||_e),_tot,!0);return}}else{M("Pagamento in pagina non attivo, riprova","info");return}}setOrdInCorso(!0);setTimeout(()=>setOrdInCorso(!1),15000);
+    try{ var _oid34 = String(100000+(Date.now()%900000)); window._orderId86=_oid34; var _itFix34b=(Array.isArray(it)&&it.length>0)?it:null; var _fFix34b=(F&&F.nome)?F:null; try{ if(!_itFix34b||!_fFix34b){ var _locP34b=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); for(var _pi34b=_locP34b.length-1;_pi34b>=0;_pi34b--){ var _c34b=_locP34b[_pi34b]; if(_c34b&&Array.isArray(_c34b.items)&&_c34b.items.length>0&&_c34b.cliente&&_c34b.cliente.nome){ if(!_itFix34b) _itFix34b=_c34b.items; if(!_fFix34b) _fFix34b=_c34b.cliente; break; } } } }catch(e){} if(!_itFix34b) _itFix34b=it; if(!_fFix34b) _fFix34b=F; var _ordVero34={id:_oid34, data:new Date().toISOString(), cliente:_fFix34b, items:_itFix34b, totale:gr, merce:gr, buonoImporto:0, costoExtra:0, metodo:uu, metodoPagamento:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, stato:"in_attesa_stripe", sessionId:window._sessionIdStripe86||""}; try{ localStorage.setItem("ordine_in_attesa_86", JSON.stringify(Object.assign({}, _ordVero34, {_ts86:Date.now()}))); }catch(e){} try{ var _loc34=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); _loc34.push(_ordVero34); localStorage.setItem("ordini_locali", JSON.stringify(_loc34)); }catch(e){} try{ if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_ordVero34); }catch(e){} }catch(e){}; try{ localStorage.setItem("display_totali_86", JSON.stringify({totale86g:gr, totaleStripeVero:_tot, buono:Math.max(0, Math.round((gr-_tot)*100)/100), ts:Date.now()})); }catch(e){} try{ localStorage.setItem("display_ritiro_86", JSON.stringify({tipo:tipoSped, data:dataRitiro, fascia:fasciaRitiro, ts:Date.now()})); }catch(e){} try{ window._totaleStripeVero86=_tot; }catch(e){}; try{ localStorage.setItem("snapshot_ordine_86_backup", JSON.stringify({cliente:F, items:it, metodo:uu, tipoSpedizione:tipoSped, dataRitiro:dataRitiro, fasciaRitiro:fasciaRitiro, totale:gr, ts:Date.now()})); }catch(e){}; try{ localStorage.setItem("ultimo_cliente_86", JSON.stringify({id:Date.now(), cliente:F, ts:Date.now()})); }catch(e){}}catch(e){}window.apriCheckoutDentroSito86h&&window.apriCheckoutDentroSito86h();}catch(e){M("Non è stato possibile aprire il pagamento, riprova","err");} return; }}try{window._stripeTentativi=0}catch{};M("Pagamento Stripe riuscito ✅","ok")}catch(_e){await _gestisciFallimento("Problema tecnico, apro Stripe di riserva: "+(_e?.message||_e),_tot,!0);return}}else{M("Pagamento in pagina non attivo, riprova","info");return}}setOrdInCorso(!0);setTimeout(()=>setOrdInCorso(!1),15000);
     // FIX SNAPSHOT v23: se pagina ricaricata dopo Stripe, carrello e cliente sono vuoti - ripristina da snapshot salvato prima di aprire Stripe
     try{
       if(window._pagamentoFatto86i && (it.length===0 || !F.nome)){
@@ -2539,22 +2538,50 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
         var cs=data.clientSecret||data.client_secret||""; try{ window._sessionIdStripe86 = data.id || data.sessionId || "";
       // SALVA PRIMA - Come Bonifico: salva ordine come in_attesa prima di pagare, così anche se Stripe non chiama, l'ordine c'è in Admin
       try{
-        var _ordAttesa = { id: (window._orderId86 || (function(){ try{ var _u=JSON.parse(localStorage.getItem('ordine_vero_ultimo_86')||'null'); return _u&&_u.id?_u.id:''; }catch(e){ return ''; } })() || ''), // SISTEMATO TUTTO: mai Date.now(), mai oid nuovo, usa id PAGA o vuoto, come Passo28 data: new Date().toISOString(), stato: 'in_attesa_stripe', metodo: (window._metodoStripe86 || window._metodo86 || 'carta'), totale: (window._totaleStripeVero86 || tot || 0), sessionId: window._sessionIdStripe86, email: (window._email86 || '') };
+/* ADMIN SOLO: riusa stesso id se c'e' gia' un non pagato stessa email entro 15 minuti, senza creare duplicati */
+        var _idRiuso86 = "";
+        try{
+          var _emailRiuso86 = String(window._email86 || "");
+          var _oraRiuso86 = Date.now();
+          var _locRiuso86 = [];
+          try{ _locRiuso86 = JSON.parse(localStorage.getItem("ordini_locali")||"[]"); }catch(e){}
+          if(Array.isArray(_locRiuso86)){
+            for(var _ri86=_locRiuso86.length-1; _ri86>=0; _ri86--){
+              var _candR86 = _locRiuso86[_ri86] || {};
+              var _statoR86 = String(_candR86.stato||"");
+              var _emailCandR86 = String((_candR86.cliente&&_candR86.cliente.email)||_candR86.email||"");
+              var _dataR86 = Date.parse(_candR86.data||"");
+              var _entro15R86 = _dataR86 && (_oraRiuso86 - _dataR86) < 15*60*1000;
+              var _stessoCliR86 = !_emailRiuso86 || !_emailCandR86 || _emailRiuso86===_emailCandR86;
+              if(_statoR86.indexOf("attesa")!==-1 && _entro15R86 && _stessoCliR86 && _candR86.id){ _idRiuso86 = String(_candR86.id); break; }
+            }
+          }
+          if(!_idRiuso86){
+            try{
+              var _attR86 = JSON.parse(localStorage.getItem("ordine_in_attesa_86")||"null");
+              if(_attR86 && _attR86.id && String(_attR86.stato||"").indexOf("attesa")!==-1){
+                var _dataAttR86 = Date.parse(_attR86.data||"");
+                if(_dataAttR86 && (_oraRiuso86 - _dataAttR86) < 15*60*1000) _idRiuso86 = String(_attR86.id);
+              }
+            }catch(e){}
+          }
+        }catch(e){}
+        var _ordAttesa = { id: (_idRiuso86 || window._orderId86 || Date.now()), data: new Date().toISOString(), stato: 'in_attesa_stripe', metodo: (window._metodoStripe86 || window._metodo86 || 'carta'), totale: (window._totaleStripeVero86 || tot || 0), sessionId: window._sessionIdStripe86, email: (window._email86 || '') };
         try{ _ordAttesa._ts86 = Date.now(); }catch(e){} localStorage.setItem('ordine_in_attesa_86', JSON.stringify(_ordAttesa));
         // FIX v33: salva anche display_totali e snapshot QUI, dove si crea il pagamento, non solo in PAGA - così grazie.html ha Merce e Totale
         try{
           var _totAtt = Number(_ordAttesa.totale||tot||0);
           try{ var _exDT=null; try{ _exDT=JSON.parse(localStorage.getItem('display_totali_86')||'null'); }catch(e){} if(!_exDT || !_exDT.totale86g){ localStorage.setItem('display_totali_86', JSON.stringify({totale86g:_totAtt, totaleStripeVero:_totAtt, buono:0, ts:Date.now()})); } }catch(e){}
-          /* SISTEMATO TUTTO: MAI sovrascrivere snapshot_ordine_86 qui. Snapshot vero e di PAGA, con cliente pieno e Art. vero. Qui non si crea Prodotto generico e non si forza ritiro. Se snapshot manca, resta mancante, non si inventa. */
+          try{ var _emailAtt = _ordAttesa.email||""; var _inputsAtt=document.querySelectorAll("input"); var _nomeA="", _cognA="", _telA=""; try{ for(var _ia=0;_ia<_inputsAtt.length;_ia++){ var _vA=_inputsAtt[_ia].value||""; var _ph=(_inputsAtt[_ia].placeholder||"").toLowerCase(); if(_ph.indexOf("nome")!==-1 && _ph.indexOf("cognome")===-1) _nomeA=_vA; if(_ph.indexOf("cognome")!==-1) _cognA=_vA; if(_ph.indexOf("telefono")!==-1 || _ph.indexOf("tel")!==-1) _telA=_vA; } }catch(e){} localStorage.setItem('snapshot_ordine_86', JSON.stringify({cliente:{nome:_nomeA, cognome:_cognA, telefono:_telA, email:_emailAtt}, items:[{nome:"Prodotto", prezzo:_totAtt, qty:1}], metodo:_ordAttesa.metodo||"carta", tipoSpedizione:"ritiro", totale:_totAtt, ts:Date.now()})); }catch(e){}
           try{ localStorage.setItem('snapshot_ordine_86_backup', localStorage.getItem('snapshot_ordine_86')||""); }catch(e){}
         }catch(e){}
         // Salva anche in ordini_locali così appare in Admin anche se la conferma si perde
         try{
           var _loc = JSON.parse(localStorage.getItem('ordini_locali') || '[]');
-          try{ var _snapChk=null; try{ _snapChk=JSON.parse(localStorage.getItem('snapshot_ordine_86')||'null'); }catch(e){} var _cliOk=_snapChk && _snapChk.cliente && _snapChk.cliente.nome; if(!_cliOk){ try{ setTimeout(function(){ try{ var _s2=JSON.parse(localStorage.getItem('snapshot_ordine_86')||'null'); if(_s2 && _s2.cliente && _s2.cliente.nome){ try{ localStorage.setItem('ordine_vero_ultimo_86', JSON.stringify(_s2)); }catch(e){} } }catch(e){} }, 900); }catch(e){} } /* SISTEMATO TUTTO: pusha solo se ordine vero, mai vuoto */ if(_cliOk && _ordAttesa.id){ var _snapPush=_snapChk; var _itemsPush=(Array.isArray(_snapPush.items)?_snapPush.items:[]); var _nomePush0=_itemsPush.length?String(_itemsPush[0].nome||(_itemsPush[0].product&&_itemsPush[0].product.nome)||""):""; var _isFintoPush=_itemsPush.length===0 || _nomePush0==="Prodotto" || _nomePush0==="Scarpe" || _nomePush0===""; if(!_isFintoPush){ _loc.push({ id: _ordAttesa.id, data: _ordAttesa.data, cliente: _snapPush.cliente, items: _itemsPush, totale: _ordAttesa.totale, metodo: _ordAttesa.metodo, metodoPagamento: _ordAttesa.metodo, stato: 'in_attesa_stripe', sessionId: _ordAttesa.sessionId }); try{ window._ultimoPushVero86=1; }catch(e){} } }
+          try{ var _snapChk=null; try{ _snapChk=JSON.parse(localStorage.getItem('snapshot_ordine_86')||'null'); }catch(e){} var _cliOk=_snapChk && _snapChk.cliente && _snapChk.cliente.nome; if(!_cliOk){ try{ setTimeout(function(){ try{ var _s2=JSON.parse(localStorage.getItem('snapshot_ordine_86')||'null'); if(_s2 && _s2.cliente && _s2.cliente.nome){ try{ localStorage.setItem('ordine_vero_ultimo_86', JSON.stringify(_s2)); }catch(e){} } }catch(e){} }, 900); }catch(e){} } if(_cliOk){ var _nuovoAtt86 = { id: _ordAttesa.id, data: _ordAttesa.data, cliente: { email: _ordAttesa.email }, items: [], totale: _ordAttesa.totale, metodo: _ordAttesa.metodo, metodoPagamento: _ordAttesa.metodo, stato: 'in_attesa_stripe', sessionId: _ordAttesa.sessionId }; var _idxRiuso86 = -1; for(var _ii86=0;_ii86<_loc.length;_ii86++){ if(String(_loc[_ii86].id||"")===String(_ordAttesa.id)){ _idxRiuso86=_ii86; break; } if(String(_loc[_ii86].stato||"").indexOf("attesa")!==-1 && String((_loc[_ii86].cliente&&_loc[_ii86].cliente.email)||"")===String(_ordAttesa.email||"")){ _idxRiuso86=_ii86; break; } } if(_idxRiuso86>=0) _loc[_idxRiuso86]=_nuovoAtt86; else _loc.push(_nuovoAtt86); }
           localStorage.setItem('ordini_locali', JSON.stringify(_loc));
           // FIX ORDINE ADMIN: se c'e' la funzione Firebase del sito, salva anche li' lo stesso ordine; se non c'e', resta in ordini_locali e NON viene cancellato al reload.
-          try{ var _ultFB=_loc[_loc.length-1]; if(_ultFB && String(_ultFB.id||"")===String(_ordAttesa.id||"") && _ultFB.cliente && _ultFB.cliente.nome && Array.isArray(_ultFB.items) && _ultFB.items.length){ if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_ultFB); } }catch(e2){}
+          try{ if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_nuovoAtt86); }catch(e2){}
         }catch(e2){}
       }catch(e){} try{ if(window._sessionIdStripe86) localStorage.setItem('sessionIdStripe86', window._sessionIdStripe86); }catch(e){} window._totaleStripeVero86 = null; }catch(e){}
         window._stripeClientSecret86g=cs; window._lastTotale86g=tot;
@@ -2689,16 +2716,43 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       var cs=data.clientSecret||data.client_secret||""; try{ window._sessionIdStripe86 = data.id || data.sessionId || "";
       // SALVA PRIMA - Come Bonifico: salva ordine come in_attesa prima di pagare, così anche se Stripe non chiama, l'ordine c'è in Admin
       try{
-        var _ordAttesa = { id: (window._orderId86 || (function(){ try{ var _u=JSON.parse(localStorage.getItem('ordine_vero_ultimo_86')||'null'); return _u&&_u.id?_u.id:''; }catch(e){ return ''; } })() || '') // PERFETTO: mai oid se PAGA non c'è ancora, rileggi dopo, data: new Date().toISOString(), stato: 'in_attesa_stripe', metodo: (typeof _metodo86h !== 'undefined' ? _metodo86h : (window._metodoStripe86 || window._metodo86 || 'carta')), totale: (window._totaleStripeVero86 || tot || 0), sessionId: window._sessionIdStripe86, email: (emailPerStripe86h || window._email86 || '') };
+/* ADMIN SOLO: riusa stesso id se c'e' gia' un non pagato stessa email entro 15 minuti, senza creare duplicati */
+        var _idRiuso86h = "";
+        try{
+          var _emailRiuso86h = String((typeof emailPerStripe86h !== "undefined" ? emailPerStripe86h : "") || window._email86 || "");
+          var _oraRiuso86h = Date.now();
+          var _locRiuso86h = [];
+          try{ _locRiuso86h = JSON.parse(localStorage.getItem("ordini_locali")||"[]"); }catch(e){}
+          if(Array.isArray(_locRiuso86h)){
+            for(var _ri86h=_locRiuso86h.length-1; _ri86h>=0; _ri86h--){
+              var _candR86h = _locRiuso86h[_ri86h] || {};
+              var _statoR86h = String(_candR86h.stato||"");
+              var _emailCandR86h = String((_candR86h.cliente&&_candR86h.cliente.email)||_candR86h.email||"");
+              var _dataR86h = Date.parse(_candR86h.data||"");
+              var _entro15R86h = _dataR86h && (_oraRiuso86h - _dataR86h) < 15*60*1000;
+              var _stessoCliR86h = !_emailRiuso86h || !_emailCandR86h || _emailRiuso86h===_emailCandR86h;
+              if(_statoR86h.indexOf("attesa")!==-1 && _entro15R86h && _stessoCliR86h && _candR86h.id){ _idRiuso86h = String(_candR86h.id); break; }
+            }
+          }
+          if(!_idRiuso86h){
+            try{
+              var _attR86h = JSON.parse(localStorage.getItem("ordine_in_attesa_86")||"null");
+              if(_attR86h && _attR86h.id && String(_attR86h.stato||"").indexOf("attesa")!==-1){
+                var _dataAttR86h = Date.parse(_attR86h.data||"");
+                if(_dataAttR86h && (_oraRiuso86h - _dataAttR86h) < 15*60*1000) _idRiuso86h = String(_attR86h.id);
+              }
+            }catch(e){}
+          }
+        }catch(e){}
+        var _ordAttesa = { id: (_idRiuso86h || oid), data: new Date().toISOString(), stato: 'in_attesa_stripe', metodo: (typeof _metodo86h !== 'undefined' ? _metodo86h : (window._metodoStripe86 || window._metodo86 || 'carta')), totale: (window._totaleStripeVero86 || tot || 0), sessionId: window._sessionIdStripe86, email: (emailPerStripe86h || window._email86 || '') };
         try{ _ordAttesa._ts86 = Date.now(); }catch(e){} localStorage.setItem('ordine_in_attesa_86', JSON.stringify(_ordAttesa));
         // Salva anche in ordini_locali così appare in Admin anche se la conferma si perde
         try{
           var _loc = JSON.parse(localStorage.getItem('ordini_locali') || '[]');
-          /* SISTEMATO TUTTO: secondo _ordAttesa - MAI pushare vuoto. Prendi cliente/items da snapshot/ordine_vero, se vuoto non pushare, riprova dopo */
-          try{ var _snap2=null; try{ _snap2=JSON.parse(localStorage.getItem('snapshot_ordine_86')||'null'); }catch(e){} var _vero2=null; try{ _vero2=JSON.parse(localStorage.getItem('ordine_vero_ultimo_86')||'null'); }catch(e){} var _cli2=(_snap2&&_snap2.cliente&&_snap2.cliente.nome)?_snap2.cliente:((_vero2&&_vero2.cliente&&_vero2.cliente.nome)?_vero2.cliente:null); var _items2=(_snap2&&Array.isArray(_snap2.items)&&_snap2.items.length)?_snap2.items:((_vero2&&Array.isArray(_vero2.items)&&_vero2.items.length)?_vero2.items:[]); var _nome20=_items2.length?String(_items2[0].nome||(_items2[0].product&&_items2[0].product.nome)||""):""; var _finto2=_items2.length===0 || _nome20==="Prodotto" || _nome20==="Scarpe" || _nome20===""; if(_cli2 && !_finto2 && _ordAttesa.id){ _loc.push({ id: _ordAttesa.id, data: _ordAttesa.data, cliente: _cli2, items: _items2, totale: _ordAttesa.totale, metodo: _ordAttesa.metodo, metodoPagamento: _ordAttesa.metodo, stato: 'in_attesa_stripe', sessionId: _ordAttesa.sessionId }); try{ window._ultimoPushVero86=1; }catch(e){} } else { try{ setTimeout(function(){ try{ var _s2b=JSON.parse(localStorage.getItem('snapshot_ordine_86')||'null'); if(_s2b && _s2b.cliente && _s2b.cliente.nome){ try{ localStorage.setItem('ordine_vero_ultimo_86', JSON.stringify(_s2b)); }catch(e){} } }catch(e){} }, 900); }catch(e){} } }catch(e){}
+          var _nuovoAtt86h = { id: _ordAttesa.id, data: _ordAttesa.data, cliente: { email: _ordAttesa.email }, items: [], totale: _ordAttesa.totale, metodo: _ordAttesa.metodo, metodoPagamento: _ordAttesa.metodo, stato: 'in_attesa_stripe', sessionId: _ordAttesa.sessionId }; var _idxRiuso86h = -1; for(var _ii86h=0;_ii86h<_loc.length;_ii86h++){ if(String(_loc[_ii86h].id||"")===String(_ordAttesa.id)){ _idxRiuso86h=_ii86h; break; } if(String(_loc[_ii86h].stato||"").indexOf("attesa")!==-1 && String((_loc[_ii86h].cliente&&_loc[_ii86h].cliente.email)||"")===String(_ordAttesa.email||"")){ _idxRiuso86h=_ii86h; break; } } if(_idxRiuso86h>=0) _loc[_idxRiuso86h]=_nuovoAtt86h; else _loc.push(_nuovoAtt86h);
           localStorage.setItem('ordini_locali', JSON.stringify(_loc));
           // FIX ORDINE ADMIN: se c'e' la funzione Firebase del sito, salva anche li' lo stesso ordine; se non c'e', resta in ordini_locali e NON viene cancellato al reload.
-          try{ var _ultFB=_loc[_loc.length-1]; if(_ultFB && String(_ultFB.id||"")===String(_ordAttesa.id||"") && _ultFB.cliente && _ultFB.cliente.nome && Array.isArray(_ultFB.items) && _ultFB.items.length){ if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_ultFB); } }catch(e2){}
+          try{ if(window._salvaOrdineFirebase86) window._salvaOrdineFirebase86(_nuovoAtt86h); }catch(e2){}
         }catch(e2){}
       }catch(e){} try{ if(window._sessionIdStripe86) localStorage.setItem('sessionIdStripe86', window._sessionIdStripe86); }catch(e){} window._totaleStripeVero86 = null; }catch(e){}
       // Se la funzione su Vercel non risponde, restituisce un secret pi_ (PaymentIntent) invece di cs_ (Checkout). Non montarlo, altrimenti si blocca.
@@ -3060,7 +3114,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
 <!-- CONFERMA V4 PASSO1 SOLO CARRELLO -->
 (function(){
  try{
-  window._confermaVersione86="vSISTEMATO-TUTTO-diagnosi-intera"; window._scalaSoloVero86=function(ord){ try{ if(!ord) return false; if(!ord.cliente || !String(ord.cliente.nome||"").trim()) return false; if(!Array.isArray(ord.items) || !ord.items.length) return false; var _n0=String(ord.items[0].nome||(ord.items[0].product&&ord.items[0].product.nome)||""); if(_n0==="Prodotto"||_n0==="Scarpe"||_n0==="") return false; if(String(ord.stato||"").indexOf("attesa")!==-1) return false; return true; }catch(e){ return false; } };
+  window._confermaVersione86="vPERFETTO-diagnosi-intera";
   try{ console.log("[CONFERMA] v3 caricata"); }catch(e){}
   var KEY_CONF="conferma_completa_86";
   var KEY_RIT="display_ritiro_86";
@@ -3257,6 +3311,75 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
     }catch(e){}
     // STRIPE: stesso messaggio anche con Stripe, non bloccare
     var snap=getSnap();
+    /* MESSAGGIO SOLO: se snapshot null o senza nome, prova backup e ordine vero e ultimo cliente, senza toccare apertura Carta */
+    try{
+      if(!snap || !snap.cliente || !String(snap.cliente.nome||"").trim()){
+        var _keysVero=["snapshot_ordine_86_backup","ordine_vero_86","ordine_vero_ultimo_86"];
+        for(var _ki=0;_ki<_keysVero.length;_ki++){
+          try{
+            var _candVero=safeParse(localStorage.getItem(_keysVero[_ki])||"null");
+            if(_candVero && _candVero.cliente && String(_candVero.cliente.nome||"").trim()){
+              if(!snap) snap=_candVero;
+              else {
+                if(!snap.cliente || !String(snap.cliente.nome||"").trim()) snap.cliente=_candVero.cliente;
+                if((!snap.items || !snap.items.length) && _candVero.items) snap.items=_candVero.items;
+                if(!snap.tipoSpedizione && _candVero.tipoSpedizione) snap.tipoSpedizione=_candVero.tipoSpedizione;
+                if(!snap.dataRitiro && _candVero.dataRitiro) snap.dataRitiro=_candVero.dataRitiro;
+                if(!snap.fasciaRitiro && _candVero.fasciaRitiro) snap.fasciaRitiro=_candVero.fasciaRitiro;
+              }
+              break;
+            }
+          }catch(e){}
+        }
+      }
+      if(snap && snap.cliente && String(snap.cliente.nome||"").trim() && (!snap.items || !snap.items.length || String((snap.items[0]&&snap.items[0].nome)||"")==="Prodotto")){
+        try{
+          var _keysItem=["snapshot_ordine_86_backup","ordine_vero_86","ordine_vero_ultimo_86"];
+          for(var _kj=0;_kj<_keysItem.length;_kj++){
+            try{
+              var _candIt=safeParse(localStorage.getItem(_keysItem[_kj])||"null");
+              if(_candIt && Array.isArray(_candIt.items) && _candIt.items.length && String((_candIt.items[0]&&_candIt.items[0].nome)||"")!=="Prodotto" && String((_candIt.items[0]&&_candIt.items[0].nome)||"")!==""){
+                snap.items=_candIt.items;
+                break;
+              }
+            }catch(e){}
+          }
+        }catch(e){}
+      }
+      if((!snap || !snap.cliente || !String(snap.cliente.nome||"").trim())){
+        try{
+          var _locVero=safeParse(localStorage.getItem("ordini_locali")||"[]");
+          if(Array.isArray(_locVero)){
+            for(var _kv=_locVero.length-1;_kv>=0;_kv--){
+              var _oV=_locVero[_kv];
+              if(_oV && _oV.cliente && String(_oV.cliente.nome||"").trim()){
+                if(!snap) snap={cliente:_oV.cliente, items:_oV.items||[], tipoSpedizione:_oV.tipoSpedizione||"", dataRitiro:_oV.dataRitiro||"", fasciaRitiro:_oV.fasciaRitiro||"", ts:Date.now()};
+                else if(!snap.cliente || !String(snap.cliente.nome||"").trim()) snap.cliente=_oV.cliente;
+                break;
+              }
+            }
+          }
+        }catch(e){}
+      }
+    }catch(e){}
+    /* MESSAGGIO SOLO: se snapshot da apertura Carta ha nome ma non indirizzo, completa da ordine vero PAGA */
+    try{
+      if(snap && snap.cliente && String(snap.cliente.nome||"").trim() && !String(snap.cliente.indirizzo||snap.cliente.via||"").trim()){
+        var _keysInd=["ordine_vero_ultimo_86","ordine_vero_86"];
+        for(var _kind=0;_kind<_keysInd.length;_kind++){
+          try{
+            var _candInd=safeParse(localStorage.getItem(_keysInd[_kind])||"null");
+            if(_candInd && _candInd.cliente && String(_candInd.cliente.nome||"").trim() && String(_candInd.cliente.indirizzo||_candInd.cliente.via||"").trim()){
+              snap.cliente=_candInd.cliente;
+              if(!snap.tipoSpedizione && _candInd.tipoSpedizione) snap.tipoSpedizione=_candInd.tipoSpedizione;
+              if(!snap.dataRitiro && _candInd.dataRitiro) snap.dataRitiro=_candInd.dataRitiro;
+              if(!snap.fasciaRitiro && _candInd.fasciaRitiro) snap.fasciaRitiro=_candInd.fasciaRitiro;
+              break;
+            }
+          }catch(e){}
+        }
+      }
+    }catch(e){}
     var stashedRit=getStashedRit();
     var stashedTot=getStashedTot();
     var grazieOrd=null;
@@ -3291,8 +3414,18 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       // Se abbiamo oldEl e snap, considera match se snap recente
       if(!match && oldEl && snap.ts && (Date.now()-Number(snap.ts))<2*60*60*1000) match=true;
       if(match){
-        if(!cliente) cliente=snap.cliente||null;
-        /* SISTEMATO TUTTO: se ordine ha Prodotto generico / Scarpe / vuoto, usa snapshot vero con Art. */ if(Array.isArray(snap.items) && snap.items.length>0){ var _snapNome0=String(snap.items[0].nome||(snap.items[0].product&&snap.items[0].product.nome)||""); var _snapArt0=snap.items[0].art||(snap.items[0].product&&snap.items[0].product.art)||""; var _isSnapVero=_snapNome0!=="Prodotto" && _snapNome0!=="Scarpe" && _snapNome0!==""; var _ordNome0=items.length>0?String(items[0].nome||(items[0].product&&items[0].product.nome)||""):""; var _isOrdFinto=items.length===0 || _ordNome0==="Prodotto" || _ordNome0==="Scarpe" || _ordNome0===""; if(_isOrdFinto && _isSnapVero) items=snap.items; else if(!items.length) items=snap.items; }
+        /* MESSAGGIO SOLO: se snapshot ha nome, usa snapshot.cliente anche se ordine vuoto ha solo email */
+        if((!cliente || !String(cliente.nome||"").trim()) && snap && snap.cliente && String(snap.cliente.nome||"").trim()) cliente=snap.cliente;
+        /* MESSAGGIO SOLO: se ordine ha Prodotto generico o vuoto, e snapshot ha prodotto vero con Art., usa snapshot.items */
+        if(snap && Array.isArray(snap.items) && snap.items.length){
+          var _snapNome0=String(snap.items[0].nome||(snap.items[0].product&&snap.items[0].product.nome)||"");
+          var _snapArt0=String(snap.items[0].art||(snap.items[0].product&&snap.items[0].product.art)||"");
+          var _isSnapVero=_snapNome0!=="" && _snapNome0!=="Prodotto" && _snapArt0!=="";
+          var _ordNome0=items.length?String(items[0].nome||(items[0].product&&items[0].product.nome)||""):"";
+          var _isOrdFinto=items.length===0 || _ordNome0==="Prodotto" || _ordNome0==="";
+          if(_isOrdFinto && _isSnapVero) items=snap.items;
+          else if(!items.length) items=snap.items;
+        }
         if(!metodo) metodo=snapMetodo;
         tipo=String(snap.tipoSpedizione||"");
         dataR=String(snap.dataRitiro||"");
@@ -3372,8 +3505,12 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
               if(_dtM && _dtM.totale86g!=null && Number(_dtM.totale86g)>0){
                 // Merce = totale carrello (50), totale vero = Stripe (0.50)
                 if(!totale || Number(totale)===Number(_dtM.totale86g)) totale=Number(_dtM.totaleStripeVero||0.5);
-                // Crea un item fittizio per far vedere Merce 50, il nome lo prende da display se c'è
-                /* SISTEMATO TUTTO: MAI creare Prodotto finto. Se snapshot ha Art. vero, usa quello, altrimenti lascia vuoto */ try{ var _snapF=null; try{ _snapF=JSON.parse(localStorage.getItem("snapshot_ordine_86")||"null"); }catch(e){} if(_snapF && Array.isArray(_snapF.items) && _snapF.items.length && String(_snapF.items[0].nome||"")!=="Prodotto" && String(_snapF.items[0].nome||"")!=="Scarpe"){ items=_snapF.items; } }catch(e){}
+                /* MESSAGGIO SOLO: mai creare Prodotto finto. Se snapshot ha Art. vero, usa quello */
+                try{
+                  if(snap && Array.isArray(snap.items) && snap.items.length && String((snap.items[0]&&snap.items[0].nome)||"")!=="Prodotto" && String((snap.items[0]&&snap.items[0].nome)||"")!==""){
+                    items=snap.items;
+                  }
+                }catch(e){}
               }
             }
           }catch(e){}
@@ -3416,7 +3553,10 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       var prezzo=Number(prod.prezzo!=null?prod.prezzo:(it.prezzo!=null?it.prezzo:0))||0;
       var qty=Number(it.qty||1)||1;
       var taglia=String(it.taglia||prod.taglia||"");
-      normItems.push({nome:nome, prezzo:prezzo, qty:qty, taglia:taglia});
+      var art=String(it.art||prod.art||"");
+      if(art==="Prodotto") art="";
+      var colore=String(it.colore||prod.colore||"");
+      normItems.push({nome:nome, prezzo:prezzo, qty:qty, taglia:taglia, art:art, colore:colore});
       merce+=prezzo*qty;
     }
     if(merce===0 && snap && snap.totale!=null && Number(snap.totale)>0){
@@ -3609,15 +3749,71 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       else if(_snap && _snap.id) _id=String(_snap.id);
       else _id=String(100000+(Date.now()%900000));
       var _cliente=null; if(_snap && _snap.cliente) _cliente=_snap.cliente;
+      /* MESSAGGIO SOLO, DOPO PAGAMENTO: se cliente ha solo email, prendi snapshot vero con nome da backup / ordine vero / ultimo cliente */
+      try{
+        if(!_cliente || !String(_cliente.nome||"").trim()){
+          var _keysCli=["snapshot_ordine_86_backup","ordine_vero_86","ordine_vero_ultimo_86"];
+          for(var _kc=0;_kc<_keysCli.length;_kc++){
+            try{
+              var _candCli=JSON.parse(localStorage.getItem(_keysCli[_kc])||"null");
+              if(_candCli && _candCli.cliente && String(_candCli.cliente.nome||"").trim()){ _cliente=_candCli.cliente; break; }
+            }catch(e){}
+          }
+          if((!_cliente || !String(_cliente.nome||"").trim())){
+            try{
+              var _locCli=JSON.parse(localStorage.getItem("ordini_locali")||"[]");
+              if(Array.isArray(_locCli)){
+                for(var _kl=_locCli.length-1;_kl>=0;_kl--){
+                  if(_locCli[_kl] && _locCli[_kl].cliente && String(_locCli[_kl].cliente.nome||"").trim()){ _cliente=_locCli[_kl].cliente; break; }
+                }
+              }
+            }catch(e){}
+          }
+        }
+      }catch(e){}
       else { try{ var _uc=JSON.parse(localStorage.getItem("ultimo_cliente_86")||"null"); if(_uc && _uc.cliente) _cliente=_uc.cliente; }catch(e){} }
       if(!_cliente && _att && _att.email) _cliente={email:_att.email};
       // FIX v27: se snapshot è null (come in diagnosi), prendi email da ordini_locali ultimo ordine
       if(!_cliente || !_cliente.email){ try{ var _locE=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); if(Array.isArray(_locE) && _locE.length){ for(var _le=_locE.length-1;_le>=0;_le--){ if(_locE[_le] && _locE[_le].cliente && _locE[_le].cliente.email){ _cliente=_locE[_le].cliente; break; } if(_locE[_le] && _locE[_le].email){ _cliente={email:_locE[_le].email}; break; } } } }catch(e){} }
       // FIX v27: se snapshot è null, prendi id da ordini_locali ultimo in_attesa_stripe
       if(!_id){ try{ var _locI=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); if(Array.isArray(_locI) && _locI.length){ for(var _li=_locI.length-1;_li>=0;_li--){ if(_locI[_li] && _locI[_li].id){ _id=String(_locI[_li].id); break; } } } }catch(e){} }
-      var _items=[]; if(_snap && Array.isArray(_snap.items) && _snap.items.length) _items=_snap.items;
-      else if(_merce>0) _items=[{nome:"Prodotto", prezzo:_merce, qty:1}];
-      var _ordine={id:_id, data:new Date().toISOString(), cliente:_cliente||{email:""}, items:_items, totale:_totVero>0?_totVero:_merce, merce:_merce, buonoImporto:_buono, costoExtra:_sped, metodo:"carta", metodoPagamento:"carta", tipoSpedizione:(_rit && _rit.tipo)?String(_rit.tipo):"ritiro", dataRitiro:(_rit && _rit.data)?String(_rit.data):"", fasciaRitiro:(_rit && _rit.fascia)?String(_rit.fascia):"", stato:"Nuovo", sessionId:_sid};
+      /* MESSAGGIO SOLO, DOPO PAGAMENTO: se snapshot ha Prodotto generico, prendi items veri da backup / ordine vero / locali, mai creare Prodotto finto */
+      var _items=[];
+      try{
+        var _snapNomePost=_snap && Array.isArray(_snap.items) && _snap.items.length ? String((_snap.items[0]&&_snap.items[0].nome)||"") : "";
+        var _snapArtPost=_snap && Array.isArray(_snap.items) && _snap.items.length ? String((_snap.items[0]&&_snap.items[0].art)||((_snap.items[0]&&_snap.items[0].product&&_snap.items[0].product.art)||"")) : "";
+        var _isSnapVeroPost=_snapNomePost!=="" && _snapNomePost!=="Prodotto" && _snapArtPost!=="";
+        if(_isSnapVeroPost) _items=_snap.items;
+        else {
+          var _keysItPost=["snapshot_ordine_86_backup","ordine_vero_86","ordine_vero_ultimo_86"];
+          for(var _kit=0;_kit<_keysItPost.length;_kit++){
+            try{
+              var _candItPost=JSON.parse(localStorage.getItem(_keysItPost[_kit])||"null");
+              if(_candItPost && Array.isArray(_candItPost.items) && _candItPost.items.length){
+                var _nPost=String((_candItPost.items[0]&&_candItPost.items[0].nome)||"");
+                var _aPost=String((_candItPost.items[0]&&_candItPost.items[0].art)||"");
+                if(_nPost!=="" && _nPost!=="Prodotto" && _aPost!==""){ _items=_candItPost.items; break; }
+              }
+            }catch(e){}
+          }
+          if(!_items.length){
+            try{
+              var _locItPost=JSON.parse(localStorage.getItem("ordini_locali")||"[]");
+              if(Array.isArray(_locItPost)){
+                for(var _kli=_locItPost.length-1;_kli>=0;_kli--){
+                  var _oIt=_locItPost[_kli];
+                  if(_oIt && Array.isArray(_oIt.items) && _oIt.items.length){
+                    var _nL=String((_oIt.items[0]&&_oIt.items[0].nome)||"");
+                    var _aL=String((_oIt.items[0]&&_oIt.items[0].art)||"");
+                    if(_nL!=="" && _nL!=="Prodotto" && _aL!==""){ _items=_oIt.items; break; }
+                  }
+                }
+              }
+            }catch(e){}
+          }
+        }
+      }catch(e){}
+      var _ordine={id:_id, data:new Date().toISOString(), cliente:_cliente||{email:""}, items:_items, totale:_totVero>0?_totVero:_merce, merce:_merce, buonoImporto:_buono, costoExtra:_sped, metodo:"carta", metodoPagamento:"carta", tipoSpedizione:((_snap && _snap.tipoSpedizione)?String(_snap.tipoSpedizione):((_rit && _rit.tipo)?String(_rit.tipo):((_att && _att.tipoSpedizione)?String(_att.tipoSpedizione):""))), dataRitiro:(_rit && _rit.data)?String(_rit.data):"", fasciaRitiro:(_rit && _rit.fascia)?String(_rit.fascia):"", stato:"Nuovo", sessionId:_sid};
       // Salva in Admin (ordini_locali) se non c'è già
       try{
         var _loc=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); if(!Array.isArray(_loc)) _loc=[];
@@ -3687,8 +3883,25 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       idDiv.textContent=data.id?("Ordine n. " + data.id):"Ordine";
       box.appendChild(idDiv);
       addLine("Metodo:", metodoLabel(data.metodo), false);
-      // Dati cliente e Spedizione tolti dal messaggio - restano solo in Admin
-      // IBAN / Intestatario / Causale tolti - non si mostrano più
+      /* MESSAGGIO SOLO: Dati cliente + INDIRIZZO se spedizione, RITIRO se ritiro, mai fisso */
+      try{
+        if(data.cliente && (String(data.cliente.nome||"").trim() || String(data.cliente.cognome||"").trim() || data.cliente.telefono || data.cliente.email)){
+          addSection("Dati cliente");
+          var _nc=((data.cliente.nome||"")+" "+(data.cliente.cognome||"")).trim();
+          if(_nc) addText("NOME E COGNOME: "+_nc);
+          if(data.cliente.telefono) addText("TELEFONO: "+data.cliente.telefono);
+          if(data.cliente.email) addText("E-MAIL: "+data.cliente.email);
+          var _tpMsg=String(data.tipo||"").toLowerCase();
+          if(_tpMsg==="spedizione"){
+            var _indMsg=((data.cliente.indirizzo||data.cliente.via||"")+" "+(data.cliente.cap||"")+" "+(data.cliente.citta||"")).trim();
+            if(_indMsg) addText("INDIRIZZO: "+_indMsg);
+          } else if(_tpMsg==="ritiro"){
+            var _ritMsg=((data.dataR||"")+" "+(data.fascia||"")).trim();
+            if(_ritMsg) addText("RITIRO: "+_ritMsg);
+            else addText("RITIRO: Ritiro in negozio");
+          }
+        }
+      }catch(e){}
       addSection("Articoli");
       if(data.items.length===0){
         addText("Articoli: vedi dettaglio in Admin.", "#aaa");
@@ -3699,7 +3912,17 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
           row.setAttribute("style","display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#fff;margin-top:6px;");
           var left=document.createElement("span");
           left.setAttribute("style","flex:1;line-height:1.4;");
-          var _artIt=it.art||(it.product&&it.product.art)||""; var _nomeIt=it.nome||(it.product&&it.product.nome)||""; var _colIt=it.colore||(it.product&&it.product.colore)||""; var _tagIt=it.taglia||(it.product&&it.product.taglia)||""; var leftTxt=""; if(_artIt) leftTxt+="Art. "+_artIt+" - "; leftTxt+=_nomeIt; if(_colIt) leftTxt+=" , "+_colIt; if(_tagIt) leftTxt+=" , Taglia "+_tagIt; leftTxt+=" , " + it.qty + " pezzi";
+          /* MESSAGGIO SOLO: Art. dinamico, mai fisso 1, + Nome + Colore + Taglia */
+          var _artIt=String(it.art||"");
+          var _nomeIt=String(it.nome||"");
+          var _colIt=String(it.colore||"");
+          var _tagIt=String(it.taglia||"");
+          var leftTxt="";
+          if(_artIt) leftTxt+="Art. "+_artIt+" - ";
+          leftTxt+=_nomeIt;
+          if(_colIt) leftTxt+=" , "+_colIt;
+          if(_tagIt) leftTxt+=" , Taglia "+_tagIt;
+          leftTxt+=" , " + it.qty + " pezzi";
           left.textContent=leftTxt;
           var right=document.createElement("span");
           right.setAttribute("style","font-weight:700;white-space:nowrap;");
