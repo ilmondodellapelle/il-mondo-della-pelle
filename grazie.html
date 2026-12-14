@@ -20,7 +20,6 @@
   <h1>PAGAMENTO EFFETTUATO</h1>
   <div class="sub" id="ordineSub">Ordine</div>
   <div id="datiCliente"><div style="margin:16px 0 8px;font-weight:800;font-size:14px">Dati cliente</div><div class="small">Caricamento dati cliente...</div></div>
-  <div id="consegna"><div style="margin:16px 0 8px;font-weight:800;font-size:14px">Spedizione / Ritiro</div><div class="small">Caricamento spedizione / ritiro...</div></div>
   <div id="prodotto"><div style="margin:16px 0 8px;font-weight:800;font-size:14px">Prodotto</div><div class="small">Caricamento prodotto...</div></div>
   <div class="small">A breve riceverà una e-mail con la ricevuta di pagamento</div>
   <div class="grazie">GRAZIE PER AVER ACQUISTATO SU IL MONDO DELLA PELLE</div>
@@ -36,89 +35,22 @@
     try{ var u=new URLSearchParams(location.search); var id=u.get("ordine")||""; if(id) return String(id); }catch(e){}
     return "";
   }
-  // FIX SOLO GRAZIE - spedizione/ritiro: leggi display_ritiro_86 (scritto giusto in PAGA) se tipo manca
-  function getRitiroDisplay(){
-    try{
-      var v = JSON.parse(localStorage.getItem("display_ritiro_86")||"null");
-      if(!v) return null;
-      return { tipo: String(v.tipo||v.tipoSpedizione||""), data: String(v.data||v.dataRitiro||""), fascia: String(v.fascia||v.fasciaRitiro||"") };
-    }catch(e){ return null; }
-  }
-  function arricchisciTipo(o){
-    try{
-      if(!o) return o;
-      var d = getRitiroDisplay();
-      if(d && d.tipo && !o.tipoSpedizione) o.tipoSpedizione = d.tipo;
-      if(d && d.tipo && String(d.tipo).toLowerCase()==="ritiro" && (!o.tipoSpedizione || String(o.tipoSpedizione).toLowerCase()==="ritiro")){
-        if(!o.dataRitiro && d.data) o.dataRitiro = d.data;
-        if(!o.fasciaRitiro && d.fascia) o.fasciaRitiro = d.fascia;
-      }
-      // Se tipo manca ancora, prova da snapshot / attesa / locali, non da ordine vuoto URL
-      if(!o.tipoSpedizione){
-        try{
-          var _cands = [];
-          try{ _cands.push(JSON.parse(localStorage.getItem("snapshot_ordine_86")||"null")); }catch(e){}
-          try{ _cands.push(JSON.parse(localStorage.getItem("snapshot_ordine_86_backup")||"null")); }catch(e){}
-          try{ _cands.push(JSON.parse(localStorage.getItem("ordine_in_attesa_86")||"null")); }catch(e){}
-          for(var _i=0;_i<_cands.length;_i++){ var _c=_cands[_i]; if(_c && _c.tipoSpedizione){ o.tipoSpedizione=_c.tipoSpedizione; if(!o.dataRitiro && _c.dataRitiro) o.dataRitiro=_c.dataRitiro; if(!o.fasciaRitiro && _c.fasciaRitiro) o.fasciaRitiro=_c.fasciaRitiro; break; } }
-        }catch(e){}
-      }
-      return o;
-    }catch(e){ return o; }
-  }
   function render(o, idUrl){
     if(!o || !o.cliente) return;
-    try{ o = arricchisciTipo(o); }catch(e){}
     var nc = String(((o.cliente.nome||"")+" "+(o.cliente.cognome||"")).trim());
     var h = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Dati cliente</div>";
     if(nc) h += "<div class='row'><span>NOME E COGNOME:</span><b>"+nc+"</b></div>";
     if(o.cliente.telefono) h += "<div class='row'><span>TELEFONO:</span><b>"+o.cliente.telefono+"</b></div>";
     if(o.cliente.email) h += "<div class='row'><span>E-MAIL:</span><b>"+o.cliente.email+"</b></div>";
     var tp = String(o.tipoSpedizione||"").toLowerCase();
-    // FIX: mostra SEMPRE se e' spedizione o ritiro, anche se indirizzo o giorno-fascia sono vuoti. Prima se indirizzo era vuoto non mostrava niente.
     if(tp==="spedizione"){
       var ind = String(((o.cliente.indirizzo||o.cliente.via)||"")+" "+(o.cliente.cap||"")+" "+(o.cliente.citta||"")).trim();
       if(ind) h += "<div class='row'><span>INDIRIZZO:</span><b>"+ind+"</b></div>";
-      h += "<div class='row'><span>SPEDIZIONE:</span><b>Spedizione</b></div>";
     } else if(tp==="ritiro"){
       var rt = String(((o.dataRitiro||"")+" "+(o.fasciaRitiro||"")).trim());
       if(rt) h += "<div class='row'><span>RITIRO:</span><b>"+rt+"</b></div>";
-      else h += "<div class='row'><span>RITIRO:</span><b>Ritiro</b></div>";
-    } else {
-      // Se tipo manca del tutto, prova ancora display_ritiro, cosi' non resta senza sapere
-      try{
-        var _dT = getRitiroDisplay();
-        if(_dT && String(_dT.tipo||"").toLowerCase()==="spedizione") h += "<div class='row'><span>SPEDIZIONE:</span><b>Spedizione</b></div>";
-        else if(_dT && String(_dT.tipo||"").toLowerCase()==="ritiro"){
-          var _rt2 = String((_dT.data||"")+" "+(_dT.fascia||"")).trim();
-          if(_rt2) h += "<div class='row'><span>RITIRO:</span><b>"+_rt2+"</b></div>";
-          else h += "<div class='row'><span>RITIRO:</span><b>Ritiro</b></div>";
-        }
-      }catch(e){}
     }
     var elCli = document.getElementById("datiCliente"); if(elCli) elCli.innerHTML = h;
-    // Sezione separata Spedizione / Ritiro, sempre visibile
-    try{
-      var hC = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Spedizione / Ritiro</div>";
-      if(tp==="spedizione"){
-        var indC = String(((o.cliente.indirizzo||o.cliente.via)||"")+" "+(o.cliente.cap||"")+" "+(o.cliente.citta||"")).trim();
-        if(indC) hC += "<div class='row'><span>INDIRIZZO:</span><b>"+indC+"</b></div>";
-        hC += "<div class='row'><span>SPEDIZIONE:</span><b>Spedizione</b></div>";
-      } else if(tp==="ritiro"){
-        var rtC = String(((o.dataRitiro||"")+" "+(o.fasciaRitiro||"")).trim());
-        if(rtC) hC += "<div class='row'><span>RITIRO:</span><b>"+rtC+"</b></div>";
-        else hC += "<div class='row'><span>RITIRO:</span><b>Ritiro</b></div>";
-      } else {
-        var _dC = null; try{ _dC = getRitiroDisplay(); }catch(e){}
-        if(_dC && String(_dC.tipo||"").toLowerCase()==="spedizione") hC += "<div class='row'><span>SPEDIZIONE:</span><b>Spedizione</b></div>";
-        else if(_dC && String(_dC.tipo||"").toLowerCase()==="ritiro"){
-          var _rtC2 = String((_dC.data||"")+" "+(_dC.fascia||"")).trim();
-          if(_rtC2) hC += "<div class='row'><span>RITIRO:</span><b>"+_rtC2+"</b></div>";
-          else hC += "<div class='row'><span>RITIRO:</span><b>Ritiro</b></div>";
-        } else hC += "<div class='row'><span>SPEDIZIONE / RITIRO:</span><b>Caricamento...</b></div>";
-      }
-      var elCon = document.getElementById("consegna"); if(elCon) elCon.innerHTML = hC;
-    }catch(e){}
     {
       var hp = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Prodotto</div>";
       /* MESSAGGIO SOLO: mai mostrare Prodotto generico 50,00 se items vuoto o finto */
@@ -146,8 +78,22 @@
     }catch(e){}
   }
   function getSnap(){
-    /* MESSAGGIO SOLO, DOPO PAGAMENTO: snapshot vero vince su ordine vuoto con solo email o Prodotto */
+    /* FIX NOME COGNOME - ADMIN: prima le copie con id di QUESTO ordine, poi i generici. I generici possono essere di un test vecchio. */
     try{
+      try{
+        var idU0=getId();
+        if(idU0){
+          var cands=["ordine_vero_"+idU0,"messaggio_"+idU0,"corrente_86"];
+          for(var ci=0;ci<cands.length;ci++){
+            try{
+              var cv=JSON.parse(localStorage.getItem(cands[ci])||"null");
+              if(!cv) continue;
+              if(cands[ci]==="corrente_86" && cv.id && String(cv.id)!==String(idU0)) continue;
+              if(cv && cv.cliente && String(cv.cliente.nome||"").trim()) return cv;
+            }catch(e){}
+          }
+        }
+      }catch(e){}
       var keys=["snapshot_ordine_86","snapshot_ordine_86_backup","ordine_vero_86","ordine_vero_ultimo_86"];
       for(var i=0;i<keys.length;i++){
         try{
@@ -208,7 +154,6 @@
     else o.items=snap.items||fb.items||[];
     // Tipo spedizione / ritiro: preferisci snapshot se c'è
     o.tipoSpedizione=snap.tipoSpedizione||fb.tipoSpedizione||"";
-    try{ o = arricchisciTipo(o); }catch(e){}
     o.dataRitiro=snap.dataRitiro||fb.dataRitiro||"";
     o.fasciaRitiro=snap.fasciaRitiro||fb.fasciaRitiro||"";
     o.id=fb.id||snap.id||"";
@@ -285,6 +230,31 @@
   }
   function _getOrdineNascosto(idUrl){
     try{
+      /* FIX NOME COGNOME - ADMIN: prima le copie con id di QUESTO ordine, mai un test vecchio. */
+      try{
+        if(idUrl){
+          var c2=["ordine_vero_"+idUrl,"messaggio_"+idUrl,"corrente_86"];
+          for(var ci2=0;ci2<c2.length;ci2++){
+            try{
+              var cv2=JSON.parse(localStorage.getItem(c2[ci2])||"null");
+              if(!cv2) continue;
+              if(c2[ci2]==="corrente_86" && cv2.id && String(cv2.id)!==String(idUrl)) continue;
+              if(_isClientePieno(cv2.cliente) && _isProdottoVero(cv2.items)) return cv2;
+              if(_isClientePieno(cv2.cliente) && !cv2.items) { /* tiene come candidato, continua */ }
+            }catch(e){}
+          }
+          try{
+            var uc0=JSON.parse(localStorage.getItem("ultimo_cliente_86")||"null");
+            if(uc0 && _isClientePieno(uc0.cliente)){
+              var bk0=null; try{ bk0=JSON.parse(localStorage.getItem("snapshot_ordine_86_backup")||"null"); }catch(e){}
+              if(bk0 && _isProdottoVero(bk0.items)){
+                var mm={cliente:uc0.cliente, items:bk0.items, tipoSpedizione:bk0.tipoSpedizione||"", dataRitiro:bk0.dataRitiro||"", fasciaRitiro:bk0.fasciaRitiro||""};
+                return mm;
+              }
+            }
+          }catch(e){}
+        }
+      }catch(e){}
       var keys = ["ordine_vero_86","snapshot_ordine_86","snapshot_ordine_86_backup","ordine_vero_ultimo_86"];
       var best = null, bestCliente = null, bestItems = null;
       for(var i=0;i<keys.length;i++){
@@ -403,7 +373,19 @@
             }
             var _db = window.firebase.firestore();
             // Aggiorna anche ordine in Firebase a Nuovo
-            try{ _db.collection("ordini").doc(String(_id)).set({stato:"Nuovo", metodoPagamento:_metodo, metodo:_metodo, emailInviata:true, stockScalato:true, ultimoAggiornamento:new Date().toISOString()}, {merge:true}).catch(function(){}); }catch(e){}
+            try{
+              var _rip={stato:"Nuovo", metodoPagamento:_metodo, metodo:_metodo, emailInviata:true, stockScalato:true, ultimoAggiornamento:new Date().toISOString()};
+              /* FIX NOME COGNOME - ADMIN: se ho cliente pieno, riscrivo cliente+items in Firebase. Così Admin torna a mostrare nome/cognome anche se prima era rimasto solo email. Mai scrivere cliente vuoto o solo email. */
+              if(_cliente && String(_cliente.nome||"").trim()){
+                _rip.cliente=_cliente;
+                _rip.items=_items;
+                _rip.totale=_tot;
+                _rip.merce=_tot;
+                try{ if(_ord.tipoSpedizione) _rip.tipoSpedizione=_ord.tipoSpedizione; }catch(e){}
+                try{ if(_ord.dataRitiro) _rip.dataRitiro=_ord.dataRitiro; }catch(e){}
+                try{ if(_ord.fasciaRitiro) _rip.fasciaRitiro=_ord.fasciaRitiro; }catch(e){}
+              }
+              _db.collection("ordini").doc(String(_id)).set(_rip, {merge:true}).catch(function(){}); }catch(e){}
             var _jc = function(r){ return String(r||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||String(Date.now()); };
             _items.forEach(function(_it){
               try{
