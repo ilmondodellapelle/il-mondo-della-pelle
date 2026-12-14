@@ -33,8 +33,44 @@
     try{ var u=new URLSearchParams(location.search); var id=u.get("ordine")||""; if(id) return String(id); }catch(e){}
     return "";
   }
+  // FIX SOLO GRAZIE 14/12: leggi display_ritiro_86, che Index salva giusto in PAGA con tipo/giorno/fascia. Grazie non lo leggeva mai, per questo non usciva RITIRO.
+  function getRitiroDisplay(){
+    try{
+      var v = JSON.parse(localStorage.getItem("display_ritiro_86")||"null");
+      if(!v) return null;
+      return { tipo: String(v.tipo||v.tipoSpedizione||""), data: String(v.data||v.dataRitiro||""), fascia: String(v.fascia||v.fasciaRitiro||"") };
+    }catch(e){ return null; }
+  }
+  function arricchisciRitiro(o){
+    try{
+      if(!o) return o;
+      var d = getRitiroDisplay();
+      if(!d) return o;
+      // Se manca tipo, prendi quello di display_ritiro. Se display dice ritiro, vince per ritiro.
+      if(!o.tipoSpedizione && d.tipo) o.tipoSpedizione = d.tipo;
+      if(d.tipo && String(d.tipo).toLowerCase()==="ritiro"){
+        // Se o dice spedizione ma display dice ritiro, display vince solo se o non ha indirizzo pieno? No: display e' quello scelto in PAGA, quindi vince sempre per ritiro.
+        // Ma non sovrascrivere spedizione se o ha gia' indirizzo: in quel caso display sarebbe vecchio. Controllo: se o ha tipoSpedizione ritiro o vuoto, uso display.
+        if(!o.tipoSpedizione || String(o.tipoSpedizione).toLowerCase()==="ritiro"){
+          o.tipoSpedizione = d.tipo;
+          if(!o.dataRitiro && d.data) o.dataRitiro = d.data;
+          if(!o.fasciaRitiro && d.fascia) o.fasciaRitiro = d.fascia;
+          // Se o ha tipo ritiro ma data/fascia vuoti, prendi da display anche se o ha data vuota
+          if(String(o.tipoSpedizione).toLowerCase()==="ritiro"){
+            if(!o.dataRitiro && d.data) o.dataRitiro = d.data;
+            if(!o.fasciaRitiro && d.fascia) o.fasciaRitiro = d.fascia;
+          }
+        }
+      } else {
+        // display dice spedizione: se o non ha tipo, usa display
+        if(!o.tipoSpedizione && d.tipo) o.tipoSpedizione = d.tipo;
+      }
+      return o;
+    }catch(e){ return o; }
+  }
   function render(o, idUrl){
     if(!o || !o.cliente) return;
+    try{ o = arricchisciRitiro(o); }catch(e){}
     var nc = String(((o.cliente.nome||"")+" "+(o.cliente.cognome||"")).trim());
     var h = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Dati cliente</div>";
     if(nc) h += "<div class='row'><span>NOME E COGNOME:</span><b>"+nc+"</b></div>";
@@ -120,6 +156,8 @@
     o.tipoSpedizione=snap.tipoSpedizione||fb.tipoSpedizione||"";
     o.dataRitiro=snap.dataRitiro||fb.dataRitiro||"";
     o.fasciaRitiro=snap.fasciaRitiro||fb.fasciaRitiro||"";
+    // FIX SOLO GRAZIE: se manca ritiro, prendi da display_ritiro_86 (quello giusto di PAGA)
+    try{ o = arricchisciRitiro(o); }catch(e){}
     o.id=fb.id||snap.id||"";
     o.metodo=fb.metodo||snap.metodo||"carta";
     o.metodoPagamento=fb.metodoPagamento||snap.metodoPagamento||o.metodo;
@@ -129,9 +167,10 @@
     try{
       var v=JSON.parse(localStorage.getItem("ordine_in_attesa_86")||"null");
       if(!v) return null;
-      // _ordAttesa ha solo email e totale, ma è l'unico ordine che esiste quando snapshot è null e Firebase è vuoto
-      // Lo trasformo in forma ordine così il messaggio esce almeno, anche se incompleto, come prima
-      return { id: v.id, data: v.data, cliente: { email: v.email||"" }, items: [], totale: v.totale||0, metodo: v.metodo||"carta", metodoPagamento: v.metodo||"carta", stato: v.stato||"in_attesa_stripe", sessionId: v.sessionId||"" };
+      // FIX SOLO GRAZIE: se attesa ha cliente pieno / items / ritiro, tienili, non solo email. E arricchisci da display_ritiro_86.
+      var _oAtt = { id: v.id, data: v.data, cliente: (v.cliente && v.cliente.nome ? v.cliente : { email: (v.email|| (v.cliente && v.cliente.email) || "") , nome: (v.cliente && v.cliente.nome)||"", cognome: (v.cliente && v.cliente.cognome)||"", telefono: (v.cliente && v.cliente.telefono)||"", indirizzo: (v.cliente && v.cliente.indirizzo)||"", cap: (v.cliente && v.cliente.cap)||"", citta: (v.cliente && v.cliente.citta)||"" }), items: (v.items||[]), totale: v.totale||0, merce: v.merce||v.totale||0, metodo: v.metodo||"carta", metodoPagamento: v.metodoPagamento||v.metodo||"carta", tipoSpedizione: v.tipoSpedizione||"", dataRitiro: v.dataRitiro||"", fasciaRitiro: v.fasciaRitiro||"", stato: v.stato||"in_attesa_stripe", sessionId: v.sessionId||"" };
+      try{ _oAtt = arricchisciRitiro(_oAtt); }catch(e){}
+      return _oAtt;
     }catch(e){ return null; }
   }
   function getLocali(idUrl){
@@ -147,6 +186,7 @@
     var snap = getSnap();
     // Se snapshot è già pieno, mostralo subito, non aspettare Firebase vuoto
     if(snap && snap.cliente && snap.cliente.nome && isProdottoVero(snap.items)){
+      try{ snap = arricchisciRitiro(snap); }catch(e){}
       render(snap, idUrl);
     }
     // Se snapshot è null e non c'è id in URL, mostra comunque _ordAttesa così il messaggio esce almeno
@@ -194,6 +234,27 @@
     }catch(e){ return false; }
   }
   function _inv_getIdUrl(){ try{ var u=new URLSearchParams(location.search); return String(u.get("ordine")||""); }catch(e){ return ""; } }
+  function _inv_getRitiroDisplay(){
+    try{
+      var v = JSON.parse(localStorage.getItem("display_ritiro_86")||"null");
+      if(!v) return null;
+      return { tipo: String(v.tipo||v.tipoSpedizione||""), data: String(v.data||v.dataRitiro||""), fascia: String(v.fascia||v.fasciaRitiro||"") };
+    }catch(e){ return null; }
+  }
+  function _inv_arricchisciRitiro(o){
+    try{
+      if(!o) return o;
+      var d = _inv_getRitiroDisplay();
+      if(!d) return o;
+      if(!o.tipoSpedizione && d.tipo) o.tipoSpedizione = d.tipo;
+      if(d.tipo && String(d.tipo).toLowerCase()==="ritiro" && (!o.tipoSpedizione || String(o.tipoSpedizione).toLowerCase()==="ritiro")){
+        o.tipoSpedizione = d.tipo;
+        if(!o.dataRitiro && d.data) o.dataRitiro = d.data;
+        if(!o.fasciaRitiro && d.fascia) o.fasciaRitiro = d.fascia;
+      }
+      return o;
+    }catch(e){ return o; }
+  }
   function _inv_getOrdineVero(idUrl){
     try{
       var keys = ["snapshot_ordine_86","snapshot_ordine_86_backup","ordine_vero_86","ordine_vero_ultimo_86"];
@@ -290,6 +351,7 @@
       var idUrl = _inv_getIdUrl();
       var ord = _inv_getOrdineVero(idUrl);
       if(!ord) return;
+      try{ ord = _inv_arricchisciRitiro(ord); }catch(e){}
       if(!_inv_isClientePieno(ord.cliente) || !_inv_isProdottoVero(ord.items)) return;
       var trueId = String(ord.id||idUrl||"");
       if(!trueId) return;
