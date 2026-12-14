@@ -20,6 +20,7 @@
   <h1>PAGAMENTO EFFETTUATO</h1>
   <div class="sub" id="ordineSub">Ordine</div>
   <div id="datiCliente"><div style="margin:16px 0 8px;font-weight:800;font-size:14px">Dati cliente</div><div class="small">Caricamento dati cliente...</div></div>
+  <div id="consegna"><div style="margin:16px 0 8px;font-weight:800;font-size:14px">Spedizione / Ritiro</div><div class="small">Caricamento spedizione / ritiro...</div></div>
   <div id="prodotto"><div style="margin:16px 0 8px;font-weight:800;font-size:14px">Prodotto</div><div class="small">Caricamento prodotto...</div></div>
   <div class="small">A breve riceverà una e-mail con la ricevuta di pagamento</div>
   <div class="grazie">GRAZIE PER AVER ACQUISTATO SU IL MONDO DELLA PELLE</div>
@@ -77,14 +78,55 @@
     if(o.cliente.telefono) h += "<div class='row'><span>TELEFONO:</span><b>"+o.cliente.telefono+"</b></div>";
     if(o.cliente.email) h += "<div class='row'><span>E-MAIL:</span><b>"+o.cliente.email+"</b></div>";
     var tp = String(o.tipoSpedizione||"").toLowerCase();
+    // Ultima sicurezza: se tipo e' spedizione ma indirizzo vuoto, rileggi snapshot per indirizzo
     if(tp==="spedizione"){
       var ind = String(((o.cliente.indirizzo||o.cliente.via)||"")+" "+(o.cliente.cap||"")+" "+(o.cliente.citta||"")).trim();
+      if(!ind){
+        try{
+          var _sInd = getSnap();
+          if(_sInd && _sInd.cliente){
+            var ind2 = String(((_sInd.cliente.indirizzo||_sInd.cliente.via)||"")+" "+(_sInd.cliente.cap||"")+" "+(_sInd.cliente.citta||"")).trim();
+            if(ind2){ o.cliente.indirizzo = _sInd.cliente.indirizzo||_sInd.cliente.via||""; o.cliente.cap = _sInd.cliente.cap||""; o.cliente.citta = _sInd.cliente.citta||""; ind = ind2; }
+          }
+        }catch(e){}
+      }
       if(ind) h += "<div class='row'><span>INDIRIZZO:</span><b>"+ind+"</b></div>";
+      else h += "<div class='row'><span>SPEDIZIONE:</span><b>Spedizione</b></div>";
     } else if(tp==="ritiro"){
       var rt = String(((o.dataRitiro||"")+" "+(o.fasciaRitiro||"")).trim());
       if(rt) h += "<div class='row'><span>RITIRO:</span><b>"+rt+"</b></div>";
+      else h += "<div class='row'><span>RITIRO:</span><b>Ritiro in negozio</b></div>";
+    } else {
+      // Se tipo manca del tutto, mostra comunque che e' spedizione o ritiro da display, cosi' non resti senza sapere
+      try{
+        var _dTip = getRitiroDisplay();
+        if(_dTip && _dTip.tipo){
+          var _tp2 = String(_dTip.tipo).toLowerCase();
+          if(_tp2==="spedizione") h += "<div class='row'><span>SPEDIZIONE:</span><b>Spedizione</b></div>";
+          else if(_tp2==="ritiro") h += "<div class='row'><span>RITIRO:</span><b>"+String((_dTip.data||"")+" "+(_dTip.fascia||"")).trim()+"</b></div>";
+        }
+      }catch(e){}
     }
     var elCli = document.getElementById("datiCliente"); if(elCli) elCli.innerHTML = h;
+    // Sezione separata Spedizione / Ritiro, sempre visibile in anteprima e nel messaggio
+    try{
+      var hC = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Spedizione / Ritiro</div>";
+      if(tp==="spedizione"){
+        var indC = String(((o.cliente.indirizzo||o.cliente.via)||"")+" "+(o.cliente.cap||"")+" "+(o.cliente.citta||"")).trim();
+        if(indC) hC += "<div class='row'><span>INDIRIZZO:</span><b>"+indC+"</b></div><div class='row'><span>SPEDIZIONE:</span><b>Spedizione</b></div>";
+        else hC += "<div class='row'><span>SPEDIZIONE:</span><b>Spedizione</b></div>";
+      } else if(tp==="ritiro"){
+        var rtC = String(((o.dataRitiro||"")+" "+(o.fasciaRitiro||"")).trim());
+        if(rtC) hC += "<div class='row'><span>RITIRO:</span><b>"+rtC+"</b></div>";
+        else hC += "<div class='row'><span>RITIRO:</span><b>Ritiro in negozio</b></div>";
+      } else {
+        var _dC = null; try{ _dC = getRitiroDisplay(); }catch(e){}
+        if(_dC && String(_dC.tipo||"").toLowerCase()==="spedizione") hC += "<div class='row'><span>SPEDIZIONE:</span><b>Spedizione</b></div>";
+        else if(_dC && String(_dC.tipo||"").toLowerCase()==="ritiro") hC += "<div class='row'><span>RITIRO:</span><b>"+String((_dC.data||"")+" "+(_dC.fascia||"")).trim()+"</b></div>";
+        else hC += "<div class='row'><span>SPEDIZIONE / RITIRO:</span><b>Caricamento...</b></div>";
+      }
+      var elCon = document.getElementById("consegna"); if(elCon) elCon.innerHTML = hC;
+    }catch(e){}
     {
       var hp = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Prodotto</div>";
       if(!(o.items && Array.isArray(o.items) && o.items.length)){
@@ -111,17 +153,27 @@
     }catch(e){}
   }
   function getSnap(){
-    // FIX diagnosi: snapshot vince su ordine vuoto, anche se ordine vuoto ha email o Prodotto
+    // FIX SOLO GRAZIE spedizione/ritiro: non prendere il primo con nome, prendi quello con nome + indirizzo se spedizione, o con ritiro se ritiro. Altrimenti prendi il primo con nome.
     try{
-      var keys=["ordine_vero_86","snapshot_ordine_86","snapshot_ordine_86_backup","ordine_vero_ultimo_86"];
+      var keys=["snapshot_ordine_86","snapshot_ordine_86_backup","ordine_vero_86","ordine_vero_ultimo_86"];
+      var primoConNome = null;
       for(var i=0;i<keys.length;i++){
         try{
           var v=JSON.parse(localStorage.getItem(keys[i])||"null");
-          if(v && v.cliente && v.cliente.nome) return v;
-          if(v && v.cliente && v.cliente.nome && v.items) return v;
+          if(!v || !v.cliente || !v.cliente.nome) continue;
+          if(!primoConNome) primoConNome = v;
+          var tpV = String(v.tipoSpedizione||"").toLowerCase();
+          var indV = String((v.cliente.indirizzo||v.cliente.via||"")+" "+(v.cliente.cap||"")+" "+(v.cliente.citta||"")).trim();
+          var ritV = String((v.dataRitiro||"")+" "+(v.fasciaRitiro||"")).trim();
+          // Se e' spedizione e ha indirizzo pieno, e' quello buono, prendilo subito
+          if(tpV==="spedizione" && indV) return v;
+          // Se e' ritiro e ha giorno+fascia, e' quello buono
+          if(tpV==="ritiro" && ritV) return v;
+          // Se non ha tipo ma ha indirizzo pieno, e' buono per spedizione
+          if(!tpV && indV) return v;
         }catch(e){}
       }
-      // Anche dentro ordine_vero_<id>
+      if(primoConNome) return primoConNome;
       try{
         var idU=getId();
         if(idU){
@@ -143,11 +195,25 @@
     if(!snap) return fb;
     if(!fb) return snap;
     var o={};
-    // Cliente: se snapshot ha nome, usa snapshot.cliente anche se Firebase ha email
-    if(snap.cliente && snap.cliente.nome) o.cliente=snap.cliente;
-    else o.cliente=fb.cliente||snap.cliente||{};
-    // Se snapshot ha solo email ma Firebase ha nome, usa Firebase (non succede mai con vuoto)
-    if(!o.cliente.nome && fb.cliente && fb.cliente.nome) o.cliente=fb.cliente;
+    // Cliente: merge campo per campo, non tutto o niente. Perche' Firebase ha nome/telefono ma indirizzo vuoto, snapshot ha indirizzo pieno. Se prendiamo tutto da uno, perdiamo l'indirizzo.
+    try{
+      var _sc = (snap && snap.cliente) || {};
+      var _fc = (fb && fb.cliente) || {};
+      o.cliente = {
+        nome: _sc.nome || _fc.nome || "",
+        cognome: _sc.cognome || _fc.cognome || "",
+        telefono: _sc.telefono || _fc.telefono || "",
+        email: _sc.email || _fc.email || "",
+        indirizzo: _sc.indirizzo || _fc.indirizzo || _sc.via || _fc.via || "",
+        via: _sc.via || _fc.via || _sc.indirizzo || _fc.indirizzo || "",
+        cap: _sc.cap || _fc.cap || "",
+        citta: _sc.citta || _fc.citta || ""
+      };
+    }catch(e){
+      if(snap.cliente && snap.cliente.nome) o.cliente=snap.cliente;
+      else o.cliente=fb.cliente||snap.cliente||{};
+      if(!o.cliente.nome && fb.cliente && fb.cliente.nome) o.cliente=fb.cliente;
+    }
     // Items: se snapshot ha prodotto vero, usa snapshot.items anche se Firebase ha Prodotto
     if(isProdottoVero(snap.items)) o.items=snap.items;
     else if(isProdottoVero(fb.items)) o.items=fb.items;
@@ -181,6 +247,32 @@
       return arr[arr.length-1];
     }catch(e){ return null; }
   }
+  // Anteprima immediata: mostra subito Spedizione / Ritiro da display_ritiro_86 / snapshot, senza aspettare Firebase
+  try{
+    (function(){
+      var d0=null; try{ d0=getRitiroDisplay(); }catch(e){}
+      var s0=null; try{ s0=getSnap(); }catch(e){}
+      var tp0 = "";
+      if(s0 && s0.tipoSpedizione) tp0 = String(s0.tipoSpedizione).toLowerCase();
+      else if(d0 && d0.tipo) tp0 = String(d0.tipo).toLowerCase();
+      var el0 = document.getElementById("consegna");
+      if(el0){
+        var h0 = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Spedizione / Ritiro</div>";
+        if(tp0==="spedizione"){
+          var ind0 = ""; try{ if(s0 && s0.cliente) ind0 = String(((s0.cliente.indirizzo||s0.cliente.via)||"")+" "+(s0.cliente.cap||"")+" "+(s0.cliente.citta||"")).trim(); }catch(e){}
+          if(ind0) h0 += "<div class='row'><span>INDIRIZZO:</span><b>"+ind0+"</b></div><div class='row'><span>SPEDIZIONE:</span><b>Spedizione</b></div>";
+          else h0 += "<div class='row'><span>SPEDIZIONE:</span><b>Spedizione</b></div>";
+        } else if(tp0==="ritiro"){
+          var rt0 = ""; try{ rt0 = String(((s0 && s0.dataRitiro)||(d0 && d0.data)||"")+" "+((s0 && s0.fasciaRitiro)||(d0 && d0.fascia)||"")).trim(); }catch(e){}
+          if(rt0) h0 += "<div class='row'><span>RITIRO:</span><b>"+rt0+"</b></div>";
+          else h0 += "<div class='row'><span>RITIRO:</span><b>Ritiro in negozio</b></div>";
+        } else {
+          h0 += "<div class='row'><span>SPEDIZIONE / RITIRO:</span><b>Caricamento...</b></div>";
+        }
+        el0.innerHTML = h0;
+      }
+    })();
+  }catch(e){}
   function fetchOrd(){
     var idUrl = getId();
     var snap = getSnap();
