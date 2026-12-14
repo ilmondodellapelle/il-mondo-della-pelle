@@ -8,7 +8,7 @@
 body{margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;padding:20px}
 .box{max-width:620px;margin:auto;background:#111;border:1px solid #333;border-radius:12px;padding:24px}
 h1{font-size:18px}
-.btn{width:100%;height:48px;background:#E30613;color:#fff;border:none;font-weight:900;letter-spacing:.1em;font-size:13px;cursor:pointer;border-radius:8px;margin:12px 0}
+.btn{width:100%;height:56px;background:#E30613;color:#fff;border:none;font-weight:900;letter-spacing:.1em;font-size:15px;cursor:pointer;border-radius:8px;margin:12px 0}.btn-sticky{position:sticky;top:0;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.6)}
 pre{white-space:pre-wrap;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#fff}
 .small{color:#aaa;font-size:12px;line-height:1.6}
 </style>
@@ -16,9 +16,11 @@ pre{white-space:pre-wrap;font-family:Arial,sans-serif;font-size:13px;line-height
 <body>
 <div class="box">
 <h1>DIAGNOSI NUOVA - TASTO COPIA SOPRA E SOTTO</h1>
-<button class="btn" id="btnCopia" onclick="copiaDiagnosi()">COPIA DIAGNOSI</button>
+<button class="btn btn-sticky" id="btnCopia" onclick="copiaDiagnosi()">⬆ COPIA DIAGNOSI - PREMI QUI SOPRA ⬆</button>
 <div class="small" id="msg"></div>
-<pre id="out">Caricamento diagnosi...</pre><button class="btn" onclick="copiaDiagnosi()">COPIA DIAGNOSI - PREMI QUI SOTTO</button>
+<pre id="out">Caricamento diagnosi...</pre>
+<div style="height:16px"></div>
+<button class="btn" onclick="copiaDiagnosi()">⬇ COPIA DIAGNOSI - PREMI QUI SOTTO ⬇</button>
 </div>
 <script>
 function copiaDiagnosi(){

@@ -49,8 +49,12 @@
       if(rt) h += "<div class='row'><span>RITIRO:</span><b>"+rt+"</b></div>";
     }
     var elCli = document.getElementById("datiCliente"); if(elCli) elCli.innerHTML = h;
-    if(o.items && Array.isArray(o.items) && o.items.length){
+    {
       var hp = "<div style='margin:16px 0 8px;font-weight:800;font-size:14px'>Prodotto</div>";
+      if(!(o.items && Array.isArray(o.items) && o.items.length)){
+        var totFb = Number(o.totale||o.merce||0);
+        hp += "<div class='row'><span>Prodotto</span><b>"+fmt(totFb)+"</b></div>";
+      } else {
       o.items.forEach(function(it){
         var p = it.product || it;
         var ar = String(it.art || p.art || it.id || p.id || "").trim();
@@ -62,6 +66,7 @@
         var left = ""; if(ar) left += "Art. "+ar+" - "; left += nm; if(co) left += " - "+co; if(tg) left += " - Taglia "+tg;
         hp += "<div class='row'><span>"+left+"</span><b>"+fmt(pr*q)+"</b></div>";
       });
+      }
       var elProd = document.getElementById("prodotto"); if(elProd) elProd.innerHTML = hp;
     }
     try{
@@ -120,6 +125,23 @@
     o.metodoPagamento=fb.metodoPagamento||snap.metodoPagamento||o.metodo;
     return o;
   }
+  function getAttesa(){
+    try{
+      var v=JSON.parse(localStorage.getItem("ordine_in_attesa_86")||"null");
+      if(!v) return null;
+      // _ordAttesa ha solo email e totale, ma è l'unico ordine che esiste quando snapshot è null e Firebase è vuoto
+      // Lo trasformo in forma ordine così il messaggio esce almeno, anche se incompleto, come prima
+      return { id: v.id, data: v.data, cliente: { email: v.email||"" }, items: [], totale: v.totale||0, metodo: v.metodo||"carta", metodoPagamento: v.metodo||"carta", stato: v.stato||"in_attesa_stripe", sessionId: v.sessionId||"" };
+    }catch(e){ return null; }
+  }
+  function getLocali(idUrl){
+    try{
+      var arr=JSON.parse(localStorage.getItem("ordini_locali")||"[]");
+      if(!Array.isArray(arr)||!arr.length) return null;
+      if(idUrl){ for(var i=arr.length-1;i>=0;i--){ if(String(arr[i].id)===String(idUrl)) return arr[i]; } }
+      return arr[arr.length-1];
+    }catch(e){ return null; }
+  }
   function fetchOrd(){
     var idUrl = getId();
     var snap = getSnap();
@@ -127,7 +149,12 @@
     if(snap && snap.cliente && snap.cliente.nome && isProdottoVero(snap.items)){
       render(snap, idUrl);
     }
-    if(!idUrl) return;
+    // Se snapshot è null e non c'è id in URL, mostra comunque _ordAttesa così il messaggio esce almeno
+    if(!idUrl){
+      var att0=getAttesa(); if(att0) render(att0, att0.id);
+      else { var loc0=getLocali(null); if(loc0) render(loc0, loc0.id); }
+      return;
+    }
     try{
       if(!window.firebase) return;
       if(!window.firebase.apps || window.firebase.apps.length===0){
@@ -137,13 +164,14 @@
       db.collection("ordini").doc(String(idUrl)).get().then(function(doc){
         if(!doc.exists){
           if(snap) render(snap, idUrl);
+          else { var att=getAttesa(); if(att) render(att, idUrl); else { var loc=getLocali(idUrl); if(loc) render(loc, idUrl); } }
           return;
         }
-        var fb = doc.data(); if(!fb) { if(snap) render(snap, idUrl); return; }
+        var fb = doc.data(); if(!fb) { if(snap) render(snap, idUrl); else { var att2=getAttesa(); if(att2) render(att2, idUrl); else { var loc2=getLocali(idUrl); if(loc2) render(loc2, idUrl); } } return; }
         var o = mergeSnapFirebase(snap, fb);
         render(o, idUrl);
-      }).catch(function(){ if(snap) render(snap, idUrl); });
-    }catch(e){ if(snap) render(snap, idUrl); }
+      }).catch(function(){ if(snap) render(snap, idUrl); else { var att3=getAttesa(); if(att3) render(att3, idUrl); else { var loc3=getLocali(idUrl); if(loc3) render(loc3, idUrl); } } });
+    }catch(e){ if(snap) render(snap, idUrl); else { var att4=getAttesa(); if(att4) render(att4, idUrl); else { var loc4=getLocali(idUrl); if(loc4) render(loc4, idUrl); } } }
   }
   function ls(src, cb){ var s=document.createElement("script"); s.src=src; s.onload=cb; s.onerror=cb; document.head.appendChild(s); }
   if(window.firebase && window.firebase.firestore){ fetchOrd(); }

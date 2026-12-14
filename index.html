@@ -2544,7 +2544,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
         try{
           var _totAtt = Number(_ordAttesa.totale||tot||0);
           try{ localStorage.setItem('display_totali_86', JSON.stringify({totale86g:_totAtt, totaleStripeVero:_totAtt, buono:0, ts:Date.now()})); }catch(e){}
-          try{ var _emailAtt = _ordAttesa.email||""; var _inputsAtt=document.querySelectorAll("input"); var _nomeA="", _cognA="", _telA=""; try{ for(var _ia=0;_ia<_inputsAtt.length;_ia++){ var _vA=_inputsAtt[_ia].value||""; var _ph=(_inputsAtt[_ia].placeholder||"").toLowerCase(); if(_ph.indexOf("nome")!==-1 && _ph.indexOf("cognome")===-1) _nomeA=_vA; if(_ph.indexOf("cognome")!==-1) _cognA=_vA; if(_ph.indexOf("telefono")!==-1 || _ph.indexOf("tel")!==-1) _telA=_vA; } }catch(e){} localStorage.setItem('snapshot_ordine_86', JSON.stringify({cliente:{nome:_nomeA, cognome:_cognA, telefono:_telA, email:_emailAtt}, items:[{nome:"Prodotto", prezzo:_totAtt, qty:1}], metodo:_ordAttesa.metodo||"carta", tipoSpedizione:"ritiro", totale:_totAtt, ts:Date.now()})); }catch(e){}
+          try{ var _snapEs=null; try{ _snapEs=JSON.parse(localStorage.getItem('snapshot_ordine_86')||"null"); }catch(e){} var _snapBuono = _snapEs && _snapEs.cliente && _snapEs.cliente.nome && _snapEs.items && Array.isArray(_snapEs.items) && _snapEs.items.length>0 && String((_snapEs.items[0].nome||""))!=="Prodotto"; if(!_snapBuono){ var _bk=null; try{ _bk=JSON.parse(localStorage.getItem('snapshot_ordine_86_backup')||"null"); }catch(e){} if(_bk && _bk.cliente && _bk.cliente.nome && _bk.items && Array.isArray(_bk.items) && _bk.items.length>0){ try{ localStorage.setItem('snapshot_ordine_86', JSON.stringify(_bk)); }catch(e){} } } }catch(e){}
           try{ localStorage.setItem('snapshot_ordine_86_backup', localStorage.getItem('snapshot_ordine_86')||""); }catch(e){}
         }catch(e){}
         // Salva anche in ordini_locali così appare in Admin anche se la conferma si perde
@@ -2560,6 +2560,8 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
   }catch(e){}
   if(_snapFix && _snapFix.cliente && _snapFix.cliente.nome && _snapFix.items && Array.isArray(_snapFix.items) && _snapFix.items.length>0 && String((_snapFix.items[0].nome||(_snapFix.items[0].product&&_snapFix.items[0].product.nome)||""))!=="Prodotto"){
     _loc.push({ id: _ordAttesa.id, data: _ordAttesa.data, cliente: _snapFix.cliente, items: _snapFix.items, totale: _ordAttesa.totale, merce: _snapFix.totale||_ordAttesa.totale, metodo: _ordAttesa.metodo, metodoPagamento: _ordAttesa.metodo, tipoSpedizione: _snapFix.tipoSpedizione||"", dataRitiro: _snapFix.dataRitiro||"", fasciaRitiro: _snapFix.fasciaRitiro||"", stato: 'in_attesa_stripe', sessionId: _ordAttesa.sessionId });
+  } else {
+     _loc.push({ id: _ordAttesa.id, data: _ordAttesa.data, cliente: { email: _ordAttesa.email }, items: [], totale: _ordAttesa.totale, metodo: _ordAttesa.metodo, metodoPagamento: _ordAttesa.metodo, stato: 'in_attesa_stripe', sessionId: _ordAttesa.sessionId, _ts86: Date.now() });
   }
 })();
           localStorage.setItem('ordini_locali', JSON.stringify(_loc));
@@ -2714,6 +2716,8 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
   }catch(e){}
   if(_snapFix && _snapFix.cliente && _snapFix.cliente.nome && _snapFix.items && Array.isArray(_snapFix.items) && _snapFix.items.length>0 && String((_snapFix.items[0].nome||(_snapFix.items[0].product&&_snapFix.items[0].product.nome)||""))!=="Prodotto"){
     _loc.push({ id: _ordAttesa.id, data: _ordAttesa.data, cliente: _snapFix.cliente, items: _snapFix.items, totale: _ordAttesa.totale, merce: _snapFix.totale||_ordAttesa.totale, metodo: _ordAttesa.metodo, metodoPagamento: _ordAttesa.metodo, tipoSpedizione: _snapFix.tipoSpedizione||"", dataRitiro: _snapFix.dataRitiro||"", fasciaRitiro: _snapFix.fasciaRitiro||"", stato: 'in_attesa_stripe', sessionId: _ordAttesa.sessionId });
+  } else {
+     _loc.push({ id: _ordAttesa.id, data: _ordAttesa.data, cliente: { email: _ordAttesa.email }, items: [], totale: _ordAttesa.totale, metodo: _ordAttesa.metodo, metodoPagamento: _ordAttesa.metodo, stato: 'in_attesa_stripe', sessionId: _ordAttesa.sessionId, _ts86: Date.now() });
   }
 })();
           localStorage.setItem('ordini_locali', JSON.stringify(_loc));
@@ -3612,7 +3616,7 @@ try{if(!localStorage.getItem('cookie_pelle')){setTimeout(function(){var b=docume
       var _snap=null; try{ _snap=JSON.parse(localStorage.getItem("snapshot_ordine_86")||"null"); }catch(e){} if(!_snap){ try{ _snap=JSON.parse(localStorage.getItem("snapshot_ordine_86_backup")||"null"); }catch(e){} }
       var _dt=null; try{ _dt=JSON.parse(localStorage.getItem("display_totali_86")||"null"); }catch(e){} 
       // FIX v31: se display_totali manca (cache vecchia o diagnosi in altra finestra), ricostruiscilo da ordini_locali: Merce 50, Totale vero da Stripe non noto, usa 0.50 se buono PROVA
-      if(!_dt){ try{ var _locF=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); if(Array.isArray(_locF) && _locF.length){ var _ult=_locF[_locF.length-1]; if(_ult && _ult.totale>0){ var _merceFix=Number(_ult.totale||0); var _stripeFix=Math.round(_merceFix*0.01*100)/100; var _buonoFix=Math.round((_merceFix-_stripeFix)*100)/100; _dt={totale86g:_merceFix, totaleStripeVero:_stripeFix, buono:_buonoFix, ts:Date.now()}; // PROVA 99% dinamico: ogni articolo ha il suo prezzo, non fisso 50 -> 0.50 try{ localStorage.setItem("display_totali_86", JSON.stringify(_dt)); }catch(e){} } } }catch(e){} }
+      if(!_dt){ try{ var _locF=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); if(Array.isArray(_locF) && _locF.length){ var _ult=_locF[_locF.length-1]; if(_ult && _ult.totale>0){ var _merceFix=Number(_ult.totale||0); _dt={totale86g:_merceFix, totaleStripeVero:null, buono:null, ts:Date.now()}; // Prezzo = prezzo prodotto della home, non fisso 50, non indovinare Stripe/buono se buono non c'è. Nel messaggio conta solo prezzo prodotto. try{ localStorage.setItem("display_totali_86", JSON.stringify(_dt)); }catch(e){} } } }catch(e){} }
       var _rit=null; try{ _rit=JSON.parse(localStorage.getItem("display_ritiro_86")||"null"); }catch(e){}
       var _att=null; try{ _att=JSON.parse(localStorage.getItem("ordine_in_attesa_86")||"null"); }catch(e){} 
     // FIX v34: se snapshot null, usa ordine_in_attesa che ora ha articoli veri
