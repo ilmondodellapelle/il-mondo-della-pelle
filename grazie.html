@@ -19,8 +19,8 @@
 <div class="box" id="box">
   <h1>PAGAMENTO EFFETTUATO</h1>
   <div class="sub" id="ordineSub">Ordine</div>
-  <div id="datiCliente"><div style="margin:16px 0 8px;font-weight:800;font-size:14px">Dati cliente</div><div class="small">Caricamento dati cliente...</div></div>
-  <div id="prodotto"><div style="margin:16px 0 8px;font-weight:800;font-size:14px">Prodotto</div><div class="small">Caricamento prodotto...</div></div>
+  <div id="datiCliente"><div style="margin:16px 0 8px;font-weight:800;font-size:14px">Dati cliente</div><div class="row"><span>NOME E COGNOME:</span><b>Caricamento...</b></div><div class="row"><span>TELEFONO:</span><b>Caricamento...</b></div><div class="row"><span>E-MAIL:</span><b>Caricamento...</b></div><div class="row"><span>SPEDIZIONE / RITIRO:</span><b>Caricamento...</b></div></div>
+  <div id="prodotto"><div style="margin:16px 0 8px;font-weight:800;font-size:14px">Prodotto</div><div class="row"><span>Caricamento prodotto...</span><b></b></div></div>
   <div class="small">A breve riceverà una e-mail con la ricevuta di pagamento</div>
   <div class="grazie">GRAZIE PER AVER ACQUISTATO SU IL MONDO DELLA PELLE</div>
   <button class="btn" onclick="window.location.href='index.html'">TORNA AL NEGOZIO</button>
@@ -42,13 +42,30 @@
     if(nc) h += "<div class='row'><span>NOME E COGNOME:</span><b>"+nc+"</b></div>";
     if(o.cliente.telefono) h += "<div class='row'><span>TELEFONO:</span><b>"+o.cliente.telefono+"</b></div>";
     if(o.cliente.email) h += "<div class='row'><span>E-MAIL:</span><b>"+o.cliente.email+"</b></div>";
-    var tp = String(o.tipoSpedizione||"").toLowerCase();
+    /* ANTEPRIMA + MESSAGGIO - FIX SPEDIZIONE/RITIRO: la voce deve esserci sempre, mai sparire. Recupera tipo anche da display_ritiro_86 se snapshot lo ha perso, e da indirizzo se c'è. */
+    var tp = String(o.tipoSpedizione||o.tipo||o.shippingType||"").toLowerCase().trim();
+    var _dr = String(o.dataRitiro||o.data||"");
+    var _fr = String(o.fasciaRitiro||o.fascia||"");
+    try{
+      if(!tp || !_dr || !_fr){
+        var _drit = JSON.parse(localStorage.getItem("display_ritiro_86")||"null");
+        if(_drit){
+          if(!tp && _drit.tipo) tp = String(_drit.tipo||"").toLowerCase().trim();
+          if(!_dr && _drit.data) _dr = String(_drit.data||"");
+          if(!_fr && _drit.fascia) _fr = String(_drit.fascia||"");
+        }
+      }
+    }catch(e){}
+    if(!tp && (o.cliente.indirizzo||o.cliente.via||o.cliente.cap||o.cliente.citta)) tp = "spedizione";
     if(tp==="spedizione"){
       var ind = String(((o.cliente.indirizzo||o.cliente.via)||"")+" "+(o.cliente.cap||"")+" "+(o.cliente.citta||"")).trim();
+      h += "<div class='row'><span>SPEDIZIONE:</span><b>"+(ind||"Spedizione")+"</b></div>";
       if(ind) h += "<div class='row'><span>INDIRIZZO:</span><b>"+ind+"</b></div>";
     } else if(tp==="ritiro"){
-      var rt = String(((o.dataRitiro||"")+" "+(o.fasciaRitiro||"")).trim());
-      if(rt) h += "<div class='row'><span>RITIRO:</span><b>"+rt+"</b></div>";
+      var rt = String((_dr+" "+_fr).trim());
+      h += "<div class='row'><span>RITIRO:</span><b>"+(rt||"Caricamento...")+"</b></div>";
+    } else {
+      h += "<div class='row'><span>SPEDIZIONE / RITIRO:</span><b>Caricamento...</b></div>";
     }
     var elCli = document.getElementById("datiCliente"); if(elCli) elCli.innerHTML = h;
     {
@@ -131,13 +148,14 @@
     return null;
   }
   function isProdottoVero(items){
-    /* MESSAGGIO SOLO: vero se nome != Prodotto e ha Art. dinamico, mai fisso */
+    /* MESSAGGIO SOLO - FIX FINALE: vero se ALMENO UN item ha nome reale != Prodotto. Art. NON è obbligatorio per dire che è vero, Art. serve solo per MOSTRARLO se c'è. Così Stivale Cowgirl con Art. vuoto è vero lo stesso, e mail + scala partono. */
     if(!items || !Array.isArray(items) || !items.length) return false;
-    var it=items[0]; var pp=it.product||it;
-    var nm=String(it.nome||pp.nome||"");
-    var ar=String(it.art||pp.art||it.id||pp.id||"");
-    if(nm==="Prodotto" || nm==="") return false;
-    return ar!=="" && ar!=="Prodotto";
+    for(var _i=0;_i<items.length;_i++){
+      var it=items[_i]; var pp=it.product||it;
+      var nm=String(it.nome||pp.nome||"").trim();
+      if(nm && nm!=="Prodotto" && nm!=="Scarpe") return true;
+    }
+    return false;
   }
   function mergeSnapFirebase(snap, fb){
     if(!snap) return fb;
@@ -222,10 +240,14 @@
   function _isClientePieno(c){ try{ return !!(c && String(c.nome||"").trim()); }catch(e){ return false; } }
   function _isProdottoVero(items){
     try{
+      /* NASCOSTO - FIX FINALE: stesso controllo del messaggio. Art. NON obbligatorio, altrimenti Cowgirl con Art. vuoto blocca mail + scala. */
       if(!items || !Array.isArray(items) || !items.length) return false;
-      var it = items[0]; var pp = it.product||it;
-      var nm = String(it.nome||pp.nome||""); var ar = String(it.art||pp.art||"");
-      return !!(nm && nm!=="Prodotto" && nm!=="Scarpe" && ar && ar!=="1" && ar!=="Prodotto");
+      for(var _j=0;_j<items.length;_j++){
+        var it2 = items[_j]; var pp2 = it2.product||it2;
+        var nm2 = String(it2.nome||pp2.nome||"").trim();
+        if(nm2 && nm2!=="Prodotto" && nm2!=="Scarpe") return true;
+      }
+      return false;
     }catch(e){ return false; }
   }
   function _getOrdineNascosto(idUrl){
@@ -372,20 +394,42 @@
               try{ window.firebase.initializeApp({apiKey:"AIzaSyBabZpRL9LApSZpP9CubWDc98a-JZIdlcA",authDomain:"il-mondo-della-pelle.firebaseapp.com",projectId:"il-mondo-della-pelle",storageBucket:"il-mondo-della-pelle.firebasestorage.app",messagingSenderId:"1080937087626",appId:"1:1080937087626:web:3f7c9e5e6a3b8d2c1e0f"}); }catch(e){}
             }
             var _db = window.firebase.firestore();
-            // Aggiorna anche ordine in Firebase a Nuovo
+            // Aggiorna anche ordine in Firebase a Nuovo - FIX INDIRIZZO V2: MERGE campo per campo, mai cancellare indirizzo buono con vuoto
             try{
-              var _rip={stato:"Nuovo", metodoPagamento:_metodo, metodo:_metodo, emailInviata:true, stockScalato:true, ultimoAggiornamento:new Date().toISOString()};
-              /* FIX NOME COGNOME - ADMIN: se ho cliente pieno, riscrivo cliente+items in Firebase. Così Admin torna a mostrare nome/cognome anche se prima era rimasto solo email. Mai scrivere cliente vuoto o solo email. */
-              if(_cliente && String(_cliente.nome||"").trim()){
-                _rip.cliente=_cliente;
-                _rip.items=_items;
-                _rip.totale=_tot;
-                _rip.merce=_tot;
-                try{ if(_ord.tipoSpedizione) _rip.tipoSpedizione=_ord.tipoSpedizione; }catch(e){}
-                try{ if(_ord.dataRitiro) _rip.dataRitiro=_ord.dataRitiro; }catch(e){}
-                try{ if(_ord.fasciaRitiro) _rip.fasciaRitiro=_ord.fasciaRitiro; }catch(e){}
-              }
-              _db.collection("ordini").doc(String(_id)).set(_rip, {merge:true}).catch(function(){}); }catch(e){}
+              var _ripBase={stato:"Nuovo", metodoPagamento:_metodo, metodo:_metodo, emailInviata:true, stockScalato:true, ultimoAggiornamento:new Date().toISOString()};
+              _db.collection("ordini").doc(String(_id)).get().then(function(_docFB){
+                try{
+                  var _fb=(_docFB && _docFB.exists)?(_docFB.data()||{}):{};
+                  var _fbCli=_fb.cliente||{};
+                  var _mergedCli={};
+                  var _campi=["nome","cognome","telefono","email","indirizzo","cap","citta","via"];
+                  for(var _ci=0;_ci<_campi.length;_ci++){
+                    var _k=_campi[_ci];
+                    var _lv=String((_cliente||{})[_k]||"").trim();
+                    var _fv=String(_fbCli[_k]||"").trim();
+                    if(_lv) _mergedCli[_k]=_lv;
+                    else if(_fv) _mergedCli[_k]=_fv;
+                  }
+                  if(_mergedCli.nome){
+                    _ripBase.cliente=_mergedCli;
+                    if(_items && _items.length) _ripBase.items=_items;
+                    _ripBase.totale=_tot;
+                    _ripBase.merce=_tot;
+                    if(_ord.tipoSpedizione) _ripBase.tipoSpedizione=_ord.tipoSpedizione;
+                    else if(_fb.tipoSpedizione) _ripBase.tipoSpedizione=_fb.tipoSpedizione;
+                    if(_ord.dataRitiro) _ripBase.dataRitiro=_ord.dataRitiro;
+                    else if(_fb.dataRitiro) _ripBase.dataRitiro=_fb.dataRitiro;
+                    if(_ord.fasciaRitiro) _ripBase.fasciaRitiro=_ord.fasciaRitiro;
+                    else if(_fb.fasciaRitiro) _ripBase.fasciaRitiro=_fb.fasciaRitiro;
+                  }
+                  _db.collection("ordini").doc(String(_id)).set(_ripBase, {merge:true}).catch(function(){});
+                }catch(e){
+                  _db.collection("ordini").doc(String(_id)).set(_ripBase, {merge:true}).catch(function(){});
+                }
+              }).catch(function(){
+                _db.collection("ordini").doc(String(_id)).set(_ripBase, {merge:true}).catch(function(){});
+              });
+            }catch(e){}
             var _jc = function(r){ return String(r||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||String(Date.now()); };
             _items.forEach(function(_it){
               try{

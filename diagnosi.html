@@ -1,103 +1,180 @@
 <!DOCTYPE html>
-<html lang="it">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Diagnosi Nuova</title>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagnosi ultimo ordine - 4 box</title>
 <style>
-body{margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;padding:20px}
-.box{max-width:620px;margin:auto;background:#111;border:1px solid #333;border-radius:12px;padding:24px}
-h1{font-size:18px}
-.btn{width:100%;height:56px;background:#E30613;color:#fff;border:none;font-weight:900;letter-spacing:.1em;font-size:15px;cursor:pointer;border-radius:8px;margin:12px 0}.btn-sticky{position:sticky;top:0;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.6)}
-pre{white-space:pre-wrap;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#fff}
+body{font-family:system-ui,Arial,sans-serif;background:#0f0f0f;color:#fff;margin:0;padding:16px}
+.wrap{max-width:680px;margin:0 auto}
+h1{font-size:20px;margin:0 0 6px}.sub{color:#aaa;font-size:13px;line-height:1.6}
+.card{background:#1a1a1a;border:1px solid #333;border-radius:14px;padding:16px;margin:14px 0}
+.badge{display:inline-block;padding:5px 10px;border-radius:999px;font-weight:800;font-size:12px;letter-spacing:.05em}
+.ok{background:#14532d;color:#bbf7d0}.err{background:#7f1d1d;color:#fecaca}.info{background:#713f12;color:#fde68a}.wait{background:#333;color:#ddd}
+h2{font-size:16px;margin:0 0 8px} .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #222;font-size:14px}
+.row span{color:#aaa} .row b{text-align:right} .det{font-size:13px;line-height:1.7;color:#ddd;white-space:pre-wrap}
+.sol{background:#111;border:1px solid #444;border-radius:10px;padding:10px;font-size:13px;line-height:1.6;margin-top:10px}
+input,button{font-size:15px;padding:11px 12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;width:100%;box-sizing:border-box}
+button{background:#E30613;border:none;font-weight:800;letter-spacing:.05em;cursor:pointer;margin-top:10px}
+button.sec{background:#222}
 .small{color:#aaa;font-size:12px;line-height:1.6}
-</style>
-</head>
-<body>
-<div class="box">
-<h1>DIAGNOSI NUOVA - TASTO COPIA SOPRA E SOTTO</h1>
-<button class="btn btn-sticky" id="btnCopia" onclick="copiaDiagnosi()">⬆ COPIA DIAGNOSI - PREMI QUI SOPRA ⬆</button>
-<div class="small" id="msg"></div>
-<pre id="out">Caricamento diagnosi...</pre>
-<div style="height:16px"></div>
-<button class="btn" onclick="copiaDiagnosi()">⬇ COPIA DIAGNOSI - PREMI QUI SOTTO ⬇</button>
+</style></head>
+<body><div class="wrap">
+<h1>Diagnosi ultimo ordine</h1>
+<div class="sub" id="topInfo">Cerco ultimo ordine...</div>
+<div style="margin-top:12px"><input id="idInput" placeholder="Oppure scrivi id ordine, es. 510301"><button class="sec" onclick="checkId(document.getElementById('idInput').value.trim())">Controlla questo id</button>
+<button onclick="location.reload()">Ricontrolla ultimo ordine</button></div>
+<div class="small" style="margin-top:10px">Solo lettura. Non manda mail, non scala stock, non cambia Admin. Controlla l'ultimo ordine in automatico.</div>
+
+<div class="card" id="box0"><h2>Box 0 - ADMIN / VERIFICA <span class="badge wait" id="st0">...</span></h2><div class="det" id="det0">Caricamento...</div><div class="sol" id="sol0" style="display:none"></div></div>
+<div class="card" id="box1"><h2>Box 1 - MESSAGGIO <span class="badge wait" id="st1">...</span></h2><div class="det" id="det1">Caricamento...</div><div class="sol" id="sol1" style="display:none"></div></div>
+<div class="card" id="box2"><h2>Box 2 - MAIL <span class="badge wait" id="st2">...</span></h2><div class="det" id="det2">Caricamento...</div><div class="sol" id="sol2" style="display:none"></div></div>
+<div class="card" id="box3"><h2>Box 3 - STOCK / SCALA <span class="badge wait" id="st3">...</span></h2><div class="det" id="det3">Caricamento...</div><div class="sol" id="sol3" style="display:none"></div></div>
+<div class="small" id="debug" style="margin-top:10px"></div>
 </div>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 <script>
-function copiaDiagnosi(){
-  var t=document.getElementById("out").textContent||"";
-  try{
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(t).then(function(){ document.getElementById("msg").textContent="Copiato! Ora incollalo qui in chat."; }).catch(function(){ fallbackCopia(t); });
-    } else { fallbackCopia(t); }
-  }catch(e){ fallbackCopia(t); }
+function safeParse(s){ try{ return JSON.parse(s||"null"); }catch(e){ return null; } }
+function getLS(k){ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } }
+function isVero(items){ if(!items||!Array.isArray(items)||!items.length) return false; for(var i=0;i<items.length;i++){ var it=items[i]; var pp=it.product||it; var nm=String(it.nome||pp.nome||"").trim(); if(nm && nm!=="Prodotto" && nm!=="Scarpe") return true; } return false; }
+function slug(n){ return String(n||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"prodotto"; }
+function setBox(n, stato, det, sol){
+  var el=document.getElementById("st"+n); var d=document.getElementById("det"+n); var s=document.getElementById("sol"+n);
+  el.textContent=stato; el.className="badge "+(stato==="OK"?"ok":stato==="ERRORE"?"err":"info"); d.textContent=det;
+  if(sol){ s.style.display="block"; s.textContent="Cosa fare: "+sol; } else { s.style.display="none"; }
 }
-function fallbackCopia(t){
-  try{
-    var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
-    document.getElementById("msg").textContent="Copiato! Ora incollalo qui in chat.";
-  }catch(e){ document.getElementById("msg").textContent="Non sono riuscito a copiare. Seleziona il testo sotto e copia a mano."; }
+function findLastId(){
+  try{ var u=new URLSearchParams(location.search); var q=u.get("ordine")||u.get("id")||""; if(q) return String(q); }catch(e){}
+  var att=safeParse(getLS("ordine_in_attesa_86")); if(att&&att.id) return String(att.id);
+  var gr=safeParse(getLS("grazie_ordine_86")); if(gr&&gr.id) return String(gr.id);
+  try{ var loc=JSON.parse(getLS("ordini_locali")||"[]"); if(Array.isArray(loc)&&loc.length&&loc[loc.length-1].id) return String(loc[loc.length-1].id); }catch(e){}
+  var snap=safeParse(getLS("snapshot_ordine_86"))||safeParse(getLS("snapshot_ordine_86_backup")); if(snap&&snap.id) return String(snap.id);
+  var ov=safeParse(getLS("ordine_vero_86")); if(ov&&ov.id) return String(ov.id);
+  return "";
 }
-(function(){
-  var out=[];
-  function get(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
-  var snap=get("ordine_vero_86")||get("snapshot_ordine_86")||get("snapshot_ordine_86_backup");
-  var dt=get("display_totali_86");
-  var loc=get("ordini_locali");
-  out.push("DOVE STA L'ERRORE:");
-  out.push("File: index.html + grazie.html");
-  out.push("Punto: messaggio dopo pagamento, non in _ordAttesa apertura Carta");
-  out.push("");
-  out.push("SNAPSHOT_ORDINE_86: "+(snap?JSON.stringify(snap).slice(0,800):"null"));
-  out.push("DISPLAY_TOTALI_86: "+(dt?JSON.stringify(dt).slice(0,400):"null"));
-  out.push("ORDINI_LOCALI: "+(loc?JSON.stringify(loc).slice(0,1200):"null"));
-  out.push("");
-  out.push("SINTOMO:");
-  out.push("Messaggio Ordine #510301, carta: Dati cliente solo E-MAIL, mancano NOME E COGNOME, TELEFONO, INDIRIZZO o RITIRO. Prodotto solo Prodotto 50,00, mancano Art. dinamico, STIVALE COWGIRL, Marrone, Taglia 36/37.");
-  out.push("");
-  out.push("CAUSA:");
-  out.push("1. PAGA salva snapshot vero con cliente pieno e prodotto vero");
-  out.push("2. Google Pay crea ordine vuoto con solo email e Prodotto generico");
-  out.push("3. Messaggio legge ordine vuoto, non snapshot");
-  out.push("4. Ordine vuoto ha email, quindi codice pensa cliente c'è, non prende snapshot");
-  out.push("5. Ordine vuoto ha Prodotto, quindi codice pensa prodotto c'è, non prende snapshot");
-  out.push("6. Totale non c'entra più, Totale non c'è nel messaggio nuovo");
-  out.push("");
-  out.push("FIX NEL CODICE, solo nel messaggio, dopo pagamento, mai in apertura Carta:");
-  out.push("- Se snapshot.cliente.nome c'è, usa snapshot.cliente, anche se ordine vuoto ha email");
-  out.push("- Se snapshot.items[0].nome != Prodotto e ha Art., usa snapshot.items, anche se ordine vuoto ha Prodotto");
-  out.push("- Prodotto: Art. + snapshot.items[0].art dinamico, lettera o numeri o numeri e lettere, mai fisso 1, + Nome + Colore + Taglia + Prezzo, senza foto");
-  out.push("- INDIRIZZO se tipoSpedizione = spedizione, RITIRO se = ritiro, mai fisso Ritiro in negozio");
-  out.push("- Apertura Carta: lascia _ordAttesa con oid identica a Passo28, non toccare");
-  try{ var _att2=get("ordine_in_attesa_86"); out.push("ORDINE_IN_ATTESA_86: "+(_att2?JSON.stringify(_att2).slice(0,800):"null")); }catch(e){} document.getElementById("out").textContent=out.join("\n");
-  // LETTURA FIREBASE in diagnosi
+function getSnapFor(id){
+  var cands=[];
+  if(id) cands.push("ordine_vero_"+id, "messaggio_"+id);
+  cands.push("snapshot_ordine_86","snapshot_ordine_86_backup","ordine_vero_86","ordine_vero_ultimo_86","corrente_86");
+  for(var i=0;i<cands.length;i++){ var v=safeParse(getLS(cands[i])); if(v&&v.cliente&&String(v.cliente.nome||"").trim()) return v; }
+  var uc=safeParse(getLS("ultimo_cliente_86")); if(uc&&uc.cliente&&String(uc.cliente.nome||"").trim()){
+    var bk=safeParse(getLS("snapshot_ordine_86_backup")); return {cliente:uc.cliente, items:(bk&&bk.items)||[], tipoSpedizione:(bk&&bk.tipoSpedizione)||"", dataRitiro:(bk&&bk.dataRitiro)||"", fasciaRitiro:(bk&&bk.fasciaRitiro)||""};
+  }
+  return null;
+}
+async function run(id){
+  document.getElementById("topInfo").textContent = id ? ("Stai controllando ordine #"+id) : "Nessun ultimo ordine trovato in questo telefono / browser. Apri Carta una volta, poi ricarica diagnosi.";
+  if(!id){ setBox(0,"ERRORE","Nessun id trovato in localStorage.","Apri Carta una volta, così si salva l'ordine in Admin, poi torna qui."); setBox(1,"ERRORE","Nessun ordine da controllare.","Come sopra."); setBox(2,"ERRORE","Nessun ordine.","Come sopra."); setBox(3,"ERRORE","Nessun ordine.","Come sopra."); return; }
+  document.getElementById("idInput").value=id;
+  var snap=getSnapFor(id);
+  var att=safeParse(getLS("ordine_in_attesa_86"));
+  var dr=safeParse(getLS("display_ritiro_86"));
+  var pagato = getLS("pagamentoFatto86")==="1";
+  var flagMail = getLS("email_stock_fatto_"+id)==="1";
+  var locOrd=null; try{ var arr=JSON.parse(getLS("ordini_locali")||"[]"); for(var li=arr.length-1;li>=0;li--){ if(String(arr[li].id)===String(id)){ locOrd=arr[li]; break; } } }catch(e){}
+
+  // Firebase
+  var fb=null, fbErr="";
   try{
-    var ids=[];
-    try{ var locD=JSON.parse(localStorage.getItem("ordini_locali")||"[]"); locD.forEach(function(o){ if(o && o.id) ids.push(String(o.id)); }); }catch(e){}
-    try{ var uu=new URLSearchParams(location.search); var idU=uu.get("ordine")||""; if(idU && ids.indexOf(idU)===-1) ids.push(idU); }catch(e){}
-    if(ids.length){
-      var cfg={apiKey:"AIzaSyBabZpRL9LApSZpP9CubWDc98a-JZIdlcA",authDomain:"il-mondo-della-pelle.firebaseapp.com",projectId:"il-mondo-della-pelle",storageBucket:"il-mondo-della-pelle.firebasestorage.app",messagingSenderId:"1080937087626",appId:"1:1080937087626:web:3f7c9e5e6a3b8d2c1e0f"};
-      function ls(src,cb){ var s=document.createElement("script"); s.src=src; s.onload=cb; s.onerror=cb; document.head.appendChild(s); }
-      function fetchD(){
-        try{
-          if(!window.firebase) return;
-          if(!window.firebase.apps || window.firebase.apps.length===0) window.firebase.initializeApp(cfg);
-          var db=window.firebase.firestore();
-          db.collection("ordini").orderBy("data","desc").limit(10).get().then(function(qs){
-            qs.forEach(function(doc){
-              var o=doc.data(); var line="FIREBASE ordini/"+doc.id+": ";
-              if(!o){ line+="vuoto"; } else { line+="cliente nome="+(o.cliente&&o.cliente.nome||"")+" cognome="+(o.cliente&&o.cliente.cognome||"")+" telefono="+(o.cliente&&o.cliente.telefono||"")+" email="+(o.cliente&&o.cliente.email||"")+" indirizzo="+(o.cliente&&(o.cliente.indirizzo||o.cliente.via)||"")+" tipo="+(o.tipoSpedizione||"")+" items="+(Array.isArray(o.items)?o.items.map(function(it){ var pp=it.product||it; return "Art."+(it.art||pp.art||it.id||pp.id||"")+" "+(it.nome||pp.nome||"")+" "+(it.taglia||pp.taglia||"")+" "+(it.prezzo||pp.prezzo||""); }).join(" | "):"nessuno"); }
-              out.push(line);
-            });
-            out.push("");
-            out.push("CONCLUSIONE: se tra gli ultimi 10 FIREBASE c'e un ordine con cliente pieno e prodotto vero, anche se 211507 e vuoto, allora Passo28 ha salvato bene e Grazie deve leggere quell'id pieno, non 211507. Se tutti sono vuoti, allora PAGA non ha salvato.");
-            document.getElementById("out").textContent=out.join("\n");
-          }).catch(function(e){ out.push("FIREBASE errore: "+e); document.getElementById("out").textContent=out.join("\n"); });
-        }catch(e){}
-      }
-      if(window.firebase && window.firebase.firestore){ fetchD(); } else { ls("https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js", function(){ ls("https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js", fetchD); }); }
+    if(!window.firebase.apps.length){ window.firebase.initializeApp({apiKey:"AIzaSyBabZpRL9LApSZpP9CubWDc98a-JZIdlcA",authDomain:"il-mondo-della-pelle.firebaseapp.com",projectId:"il-mondo-della-pelle",storageBucket:"il-mondo-della-pelle.firebasestorage.app",messagingSenderId:"1080937087626",appId:"1:1080937087626:web:3f7c9e5e6a3b8d2c1e0f"}); }
+    var db=window.firebase.firestore();
+    var doc=await db.collection("ordini").doc(String(id)).get();
+    if(doc && doc.exists) fb=doc.data()||{};
+    else fb=null;
+  }catch(e){ fbErr=String(e&&e.message||e); }
+
+  // Scelta ordine migliore per Admin: Firebase se c'è, altrimenti locale / snapshot
+  var adm = fb || locOrd || att || snap || {};
+  var admCli = adm.cliente||{};
+  var admItems = adm.items||[];
+  var admTipo = String(adm.tipoSpedizione||adm.tipo||(dr&&dr.tipo)||(snap&&snap.tipoSpedizione)||"").toLowerCase();
+  var admData = adm.dataRitiro||(snap&&snap.dataRitiro)||(dr&&dr.data)||"";
+  var admFascia = adm.fasciaRitiro||(snap&&snap.fasciaRitiro)||(dr&&dr.fascia)||"";
+
+  // BOX 0 - ADMIN
+  (function(){
+    var errs=[];
+    if(!String(admCli.nome||"").trim()) errs.push("manca NOME");
+    if(!String(admCli.cognome||"").trim()) errs.push("manca COGNOME");
+    if(!String(admCli.telefono||"").trim()) errs.push("manca TELEFONO");
+    if(!String(admCli.email||"").trim()) errs.push("manca E-MAIL");
+    if(!isVero(admItems)) errs.push("manca PRODOTTO vero (c'è solo Prodotto o nessun item)");
+    if(!admTipo) errs.push("manca TIPO spedizione / ritiro");
+    if(admTipo==="spedizione" && !(admCli.indirizzo||admCli.via)) errs.push("tipo è spedizione ma manca INDIRIZZO");
+    if(admTipo==="ritiro" && !(admData||admFascia)) errs.push("tipo è ritiro ma manca GIORNO / FASCIA");
+    var stato = fb ? ("Firebase: "+(fb.stato||"senza stato")) : "Firebase: ordine non trovato, uso locale";
+    var det = "Ordine #"+id+" - "+stato+"\nCliente: "+(admCli.nome||"-")+" "+(admCli.cognome||"")+" | Tel: "+(admCli.telefono||"-")+" | Email: "+(admCli.email||"-")+
+      "\nTipo: "+(admTipo||"-")+" | Indirizzo: "+((admCli.indirizzo||admCli.via||"")+" "+(admCli.cap||"")+" "+(admCli.citta||"")).trim()+" | Ritiro: "+(admData+" "+admFascia).trim()+
+      "\nProdotti: "+(admItems.map(function(it){ var p=it.product||it; var ar=String(it.art||p.art||""); return (ar?"Art. "+ar+" - ":"")+String(it.nome||p.nome||"")+" - "+String(it.colore||p.colore||"")+" - Taglia "+String(it.taglia||p.taglia||"")+" - € "+String(it.prezzo||p.prezzo||""); }).join(" ; ")||"-");
+    if(fbErr) det+="\nErrore Firebase: "+fbErr;
+    if(errs.length){ setBox(0,"ERRORE",det+"\n\nErrori: "+errs.join(", "), "Non pagare per provare, l'errore è già in Admin. Lo snapshot da Index è incompleto. Rifai ordine senza ricaricare tra PAGA e Grazie, e controlla che in Admin il cliente e il tipo siano pieni. Se Admin è sbagliato, messaggio, mail e stock saranno sbagliati dopo."); }
+    else { setBox(0,"OK",det+"\n\nAdmin salvato giusto.", null); }
+  })();
+
+  // BOX 1 - MESSAGGIO
+  (function(){
+    if(!snap){ setBox(1,"ERRORE","Snapshot vuoto, Grazie non ha cliente da mostrare. Mostrerebbe solo email e Prodotto.","Apri Carta e paga senza ricaricare. Se hai ricaricato, lo snapshot si è perso."); return; }
+    var c=snap.cliente||{}; var tp=String(snap.tipoSpedizione||admTipo||"").toLowerCase();
+    var errs=[];
+    if(!String(c.nome||"").trim()) errs.push("manca nome");
+    if(!isVero(snap.items)) errs.push("manca prodotto vero");
+    if(!tp) errs.push("manca tipo spedizione / ritiro");
+    if(tp==="spedizione" && !(c.indirizzo||c.via)) errs.push("manca indirizzo");
+    if(tp==="ritiro" && !(snap.dataRitiro||snap.fasciaRitiro)) errs.push("manca giorno / fascia ritiro");
+    var msg="Messaggio che vedresti in Grazie:\nNOME E COGNOME: "+((c.nome||"")+" "+(c.cognome||"")).trim()+"\nTELEFONO: "+(c.telefono||"-")+"\nE-MAIL: "+(c.email||"-")+"\n"+
+      (tp==="spedizione" ? ("SPEDIZIONE: "+((c.indirizzo||c.via||"")+" "+(c.cap||"")+" "+(c.citta||"")).trim()+"\nINDIRIZZO: "+((c.indirizzo||c.via||"")+" "+(c.cap||"")+" "+(c.citta||"")).trim()) : tp==="ritiro" ? ("RITIRO: "+((snap.dataRitiro||"")+" "+(snap.fasciaRitiro||"")).trim()) : "SPEDIZIONE / RITIRO: Caricamento...")+
+      "\nProdotti: "+((snap.items||[]).map(function(it){ var p=it.product||it; var ar=String(it.art||p.art||""); return (ar?"Art. "+ar+" - ":"")+String(it.nome||p.nome||"")+" - "+String(it.colore||p.colore||"")+" - Taglia "+String(it.taglia||p.taglia||"")+" - € "+String(it.prezzo||p.prezzo||""); }).join(" ; ")||"-");
+    if(errs.length) setBox(1,"ERRORE",msg+"\n\nErrori: "+errs.join(", "), "Il messaggio usa lo snapshot. Se qui manca qualcosa, manca anche in Admin. Rifai ordine senza ricaricare.");
+    else setBox(1,"OK",msg, null);
+  })();
+
+  // BOX 2 - MAIL
+  (function(){
+    var c2=(snap&&snap.cliente)||admCli||{};
+    var emailInviata = fb ? !!fb.emailInviata : false;
+    var det="Pagamento visto? "+(pagato?"SÌ (pagamentoFatto86=1)":"NO (pagamentoFatto86 non è 1)")+"\nFlag mail+stock per questo id? "+(flagMail?"SÌ (email_stock_fatto_"+id+"=1)":"NO")+"\nFirebase ordine: emailInviata="+(fb?String(emailInviata):"ordine non in Firebase")+" | stato="+(fb?String(fb.stato||"-"):"-")+"\nEmail cliente: "+(c2.email||"-")+" | Metodo: "+String((fb&&fb.metodoPagamento)||(snap&&snap.metodo)||(adm&&adm.metodo)||"carta");
+    if(!pagato){
+      setBox(2,"INFO",det+"\n\nOrdine ancora in Verifica, non pagato. Mail non deve partire, è normale.", null); return;
     }
-  }catch(e){}
-})();
-</script>
-</body>
-</html>
+    if(!String(c2.email||"").trim()){ setBox(2,"ERRORE",det+"\n\nErrore: cliente senza email, mail non può partire.", "Controlla che in Admin ci sia email."); return; }
+    if(!flagMail && !emailInviata){ setBox(2,"ERRORE",det+"\n\nErrore: parte nascosta di Grazie non è partita, quindi mail non mandata.", "Riapri Grazie con ?ordine="+id+" senza ricaricare subito, e lascia la pagina aperta 5 secondi. Se resta così, lo snapshot non ha prodotto vero o pagamento non visto."); return; }
+    if(flagMail && !emailInviata){ setBox(2,"ERRORE",det+"\n\nErrore: Grazie ha provato a mandare mail (flag a 1) ma Firebase dice emailInviata=false. Probabile problema EmailJS / template, non del tuo ordine.", "Controlla spam e template EmailJS service_wvmz62e / template_wa6ziap. Per riprovare devi fare ordine nuovo, con id nuovo, con stesso id non rimanda."); return; }
+    setBox(2,"OK",det+"\n\nMail partita.", "Se non la vedi, controlla spam. Se è in spam, non è errore del sito.");
+  })();
+
+  // BOX 3 - STOCK
+  (function(){
+    var items = (snap&&snap.items)||admItems||[];
+    var stockScalato = fb ? !!fb.stockScalato : false;
+    var detBase="Pagamento visto? "+(pagato?"SÌ":"NO")+"\nFlag mail+stock? "+(flagMail?"SÌ":"NO")+"\nFirebase ordine: stockScalato="+(fb?String(stockScalato):"ordine non in Firebase")+"\nProdotti da scalare: "+(items.map(function(it){ var p=it.product||it; return String(it.nome||p.nome||"")+" Taglia "+String(it.taglia||p.taglia||"")+" x"+String(it.qty||it.quantita||1); }).join(" ; ")||"-");
+    if(!pagato){ setBox(3,"INFO",detBase+"\n\nOrdine ancora in Verifica, stock non deve scalare, è normale.", null); return; }
+    if(!items.length || !isVero(items)){ setBox(3,"ERRORE",detBase+"\n\nErrore: nessun prodotto vero da scalare.", "Controlla Admin, se lì il prodotto è Prodotto, lo stock non sa cosa scalare."); return; }
+    // Controlla prodotti in Firebase
+    (async function(){
+      try{
+        var db=window.firebase.firestore();
+        var righe=[];
+        var errs=[];
+        for(var i=0;i<items.length;i++){
+          var it=items[i]; var p=it.product||it; var nome=String(it.nome||p.nome||""); if(!nome||nome==="Prodotto") continue;
+          var docId=slug(nome); var d=await db.collection("prodotti").doc(docId).get();
+          if(!d.exists){ errs.push("prodotto "+nome+" non trovato in Firebase come "+docId); righe.push(nome+": documento "+docId+" NON TROVATO"); continue; }
+          var dd=d.data()||{}; var tag=String(it.taglia||p.taglia||""); var qty=Number(it.qty||it.quantita||1)||1;
+          if(Array.isArray(dd.taglieQuantita)){
+            var trov=null; for(var k=0;k<dd.taglieQuantita.length;k++){ if(String(dd.taglieQuantita[k].taglia||"")===tag) trov=dd.taglieQuantita[k]; }
+            if(!trov){ errs.push("taglia "+tag+" per "+nome+" non trovata in Firebase"); righe.push(nome+" Taglia "+tag+": NON TROVATA in taglieQuantita "+JSON.stringify(dd.taglieQuantita)); }
+            else righe.push(nome+" Taglia "+tag+": ora qty="+String(trov.qty)+" (se prima era "+String(Number(trov.qty)+qty)+", allora è scalata di "+qty+")");
+          } else {
+            righe.push(nome+": quantita ora="+String(dd.quantita)+" (senza taglieQuantita)");
+          }
+        }
+        var det=detBase+"\n"+righe.join("\n");
+        if(!stockScalato && !flagMail){ setBox(3,"ERRORE",det+"\n\nErrore: parte nascosta non partita, stock non scalato.", "Come per mail, riapri Grazie con ?ordine="+id+" e lascia aperta 5 secondi."); }
+        else if(errs.length){ setBox(3,"ERRORE",det+"\n\nErrori: "+errs.join(", "), "Controlla che nome prodotto e taglia in Admin siano uguali a nome documento e taglia in Firebase Prodotti. Se il nome o la taglia sono diversi, lo stock non trova dove scalare."); }
+        else if(stockScalato){ setBox(3,"OK",det+"\n\nStock scalato.", null); }
+        else { setBox(3,"INFO",det+"\n\nFlag a 1 ma stockScalato false in Firebase. Ricarica tra poco.", null); }
+      }catch(e){ setBox(3,"ERRORE",detBase+"\nErrore lettura prodotti: "+String(e&&e.message||e), "Controlla connessione / Firebase."); }
+    })();
+  })();
+}
+function checkId(id){ if(id) run(id); }
+run(findLastId());
+</script></body></html>
