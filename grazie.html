@@ -45,7 +45,12 @@
     if(tp==="spedizione"){
       var ind = String(((o.cliente.indirizzo||o.cliente.via)||"")+" "+(o.cliente.cap||"")+" "+(o.cliente.citta||"")).trim();
       if(ind) h += "<div class='row'><span>INDIRIZZO:</span><b>"+ind+"</b></div>";
-      else h += "<div class='row'><span>SPEDIZIONE:</span><b>Caricamento...</b></div>";
+      else {
+        // Se spedizione ma indirizzo vuoto e display_ritiro dice ritiro con giorno/fascia, il tipo vero e ritiro: mostra RITIRO, non SPEDIZIONE Caricamento
+        var _rtFixSp=""; try{ var _drSp=JSON.parse(localStorage.getItem('display_ritiro_86')||'null'); if(_drSp && String(_drSp.tipo||"").toLowerCase()==="ritiro"){ _rtFixSp=String((_drSp.data||"")+" "+(_drSp.fascia||"")).trim(); } }catch(e){}
+        if(_rtFixSp) h += "<div class='row'><span>RITIRO:</span><b>"+_rtFixSp+"</b></div>";
+        else h += "<div class='row'><span>SPEDIZIONE:</span><b>Caricamento...</b></div>";
+      }
     } else if(tp==="ritiro"){
       var rt = String(((o.dataRitiro||"")+" "+(o.fasciaRitiro||"")).trim());
       if(rt) h += "<div class='row'><span>RITIRO:</span><b>"+rt+"</b></div>";
@@ -159,7 +164,16 @@
       var _tipoDr86=_dr86?String(_dr86.tipo||"").toLowerCase():"";
       if(!String(o.tipoSpedizione||"").trim() && _tipoDr86) o.tipoSpedizione=_tipoDr86;
       var _snapFinto=false; try{ if(snap && Array.isArray(snap.items) && snap.items.length===1){ var _nmF=String(((snap.items[0]||{}).product||snap.items[0]||{}).nome||snap.items[0].nome||""); if(_nmF==="Prodotto") _snapFinto=true; } if(snap && !snap.dataRitiro && !snap.fasciaRitiro && String(snap.tipoSpedizione||"").toLowerCase()==="ritiro") _snapFinto=true; }catch(e){}
-      if(String(o.tipoSpedizione||"").toLowerCase()==="ritiro" && _tipoDr86==="spedizione" && _snapFinto) o.tipoSpedizione="spedizione";
+      // FIX RITIRO - Non forzare mai ritiro -> spedizione. Se tipo e spedizione ma indirizzo vuoto e display_ritiro dice ritiro con giorno/fascia, il tipo vero e ritiro (Firebase ha il default spedizione stale). Spedizione con indirizzo pieno resta spedizione, non si tocca.
+      if(String(o.tipoSpedizione||"").toLowerCase()==="spedizione" && !String((o.cliente.indirizzo||o.cliente.via||"")).trim()){
+        if(_dr86 && String(_dr86.tipo||"").toLowerCase()==="ritiro"){
+          var _dR2=String(_dr86.data||"").trim(); var _fR2=String(_dr86.fascia||"").trim();
+          if(_dR2 || _fR2){ o.tipoSpedizione="ritiro"; if(!String(o.dataRitiro||"").trim()) o.dataRitiro=_dR2; if(!String(o.fasciaRitiro||"").trim()) o.fasciaRitiro=_fR2; }
+        } else if(snap && String(snap.tipoSpedizione||"").toLowerCase()==="ritiro" && (String(snap.dataRitiro||"").trim() || String(snap.fasciaRitiro||"").trim())){
+          o.tipoSpedizione="ritiro"; if(!String(o.dataRitiro||"").trim()) o.dataRitiro=snap.dataRitiro||""; if(!String(o.fasciaRitiro||"").trim()) o.fasciaRitiro=snap.fasciaRitiro||"";
+        }
+      }
+      // Se tipo e ritiro ma giorno/fascia vuoti, non correggere a spedizione: resta ritiro, mostra Caricamento, cosi non sparisce.
       if(String(o.tipoSpedizione||"").toLowerCase()==="ritiro" && !(String(o.dataRitiro||"").trim() && String(o.fasciaRitiro||"").trim())){ if(_dr86 && _tipoDr86==="ritiro"){ var _d86=String(_dr86.data||"").trim(); var _f86=String(_dr86.fascia||"").trim(); if(_d86||_f86){ if(!String(o.dataRitiro||"").trim()) o.dataRitiro=_d86; if(!String(o.fasciaRitiro||"").trim()) o.fasciaRitiro=_f86; } } }
       if(String(o.tipoSpedizione||"").toLowerCase()==="spedizione" && !String((o.cliente.indirizzo||o.cliente.via||"")).trim()){
         try{ var _uc86=JSON.parse(localStorage.getItem('ultimo_cliente_86')||'null'); if(_uc86 && _uc86.cliente){ if(_uc86.cliente.indirizzo) o.cliente.indirizzo=_uc86.cliente.indirizzo; if(_uc86.cliente.cap) o.cliente.cap=_uc86.cliente.cap; if(_uc86.cliente.citta) o.cliente.citta=_uc86.cliente.citta; } }catch(e){}
